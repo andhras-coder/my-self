@@ -1,0 +1,10 @@
+{
+  "name": "myself-ai",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "workers/*",
+    "packages/*"
+  ]
+}

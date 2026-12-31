@@ -1,0 +1,5 @@
+{
+  "name": "@myself-ai/worker-public",
+  "private": true,
+  "type": "module"
+}
