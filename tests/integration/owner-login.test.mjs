@@ -123,3 +123,121 @@ test("FR-001 Firebase password failure and malformed tokens never issue cookies"
   }
   assert.equal(provider.mock.callCount(), 2);
 });
+
+async function client(fixture) {
+  const result = await fixture.post("fixed");
+  assert.equal(result.status, 200);
+  const cookie = result.headers.get("set-cookie").split(";")[0];
+  const { csrfToken } = await result.json();
+  return async (action = "session", extra = {}) => {
+    const { default: worker } =
+      await import("../../workers/owner/src/index.ts");
+    const request = new Request(origin + "/api/v1/owner/auth/" + action, {
+      method: action === "session" ? "GET" : "POST",
+      headers: { cookie, origin, "X-CSRF-Token": csrfToken, ...extra },
+    });
+    return worker.fetch(request, fixture.env);
+  };
+}
+
+test("FR-002 logout blocks replay and leaves another device active", async () => {
+  const fixture = setup();
+  const a = await client(fixture),
+    b = await client(fixture);
+  assert.equal((await a()).status, 200);
+  const result = await a("logout");
+  assert.equal(result.status, 204);
+  assert.match(result.headers.get("set-cookie"), /Max-Age=0/);
+  assert.equal((await a()).status, 401);
+  assert.equal((await a("session/activity")).status, 401);
+  assert.equal((await a("sessions/revoke-all")).status, 401);
+  assert.equal((await b()).status, 200);
+});
+
+test("FR-002 revoke-all invalidates old epochs and permits fresh login", async () => {
+  const fixture = setup();
+  const a = await client(fixture),
+    b = await client(fixture);
+  assert.equal((await a("sessions/revoke-all")).status, 204);
+  for (const device of [a, b]) {
+    const r = await device();
+    assert.equal(r.status, 401);
+    assert.equal((await r.json()).code, "SESSION_REVOKED");
+  }
+  const fresh = await client(fixture);
+  assert.equal((await fresh()).status, 200);
+  fixture.db.exec("UPDATE owner_accounts SET enabled=0");
+  assert.equal((await fresh()).status, 401);
+});
+
+test("FR-002 rejects forged requests and missing or malformed cookies", async () => {
+  const device = await client(setup());
+  for (const action of ["logout", "session/activity", "sessions/revoke-all"]) {
+    assert.equal(
+      (await device(action, { origin: "https://other.invalid" })).status,
+      403,
+    );
+    assert.equal((await device(action, { "X-CSRF-Token": "" })).status, 403);
+    assert.equal(
+      (await device(action, { "X-CSRF-Token": btoa("x".repeat(32)) })).status,
+      403,
+    );
+  }
+  for (const cookie of [
+    "",
+    "__Host-mys_owner=bad",
+    "__Host-mys_owner=" + "a".repeat(72),
+  ]) {
+    assert.equal((await device("session", { cookie })).status, 401);
+  }
+  assert.equal((await device()).status, 200);
+});
+
+test("FR-002 status checks do not postpone idle expiry", async (t) => {
+  const fixture = setup();
+  const device = await client(fixture);
+  const deadline = Date.parse((await (await device()).json()).idleExpiresAt);
+  const clock = t.mock.method(Date, "now", () => deadline - 1);
+  assert.equal((await device()).status, 200);
+  clock.mock.mockImplementation(() => deadline);
+  assert.equal((await (await device()).json()).code, "SESSION_EXPIRED");
+  assert.equal((await device("session/activity")).status, 401);
+});
+
+test("FR-002 activity extends idle time but cannot exceed absolute expiry", async (t) => {
+  const device = await client(setup());
+  const first = await (await device()).json();
+  const absolute = Date.parse(first.absoluteExpiresAt);
+  let now = Date.parse(first.createdAt);
+  t.mock.method(Date, "now", () => now);
+  for (let i = 1; i <= 19; i++) {
+    now += 25 * 60000;
+    const response = await device("session/activity");
+    assert.equal(response.status, 200);
+    assert.equal(
+      Date.parse((await response.json()).idleExpiresAt),
+      Math.min(now + 1800000, absolute),
+    );
+  }
+  now = absolute;
+  assert.equal((await device()).status, 401);
+  assert.equal((await device("session/activity")).status, 401);
+});
+
+test("FR-002 revoke-all blocks in-flight sign-in", async () => {
+  const fixture = setup();
+  const device = await client(fixture);
+  const request = new Request(origin + "/api/v1/owner/auth/login", {
+    method: "POST",
+    headers: { origin, "Content-Type": "application/json" },
+    body: JSON.stringify(form),
+  });
+  let revoked;
+  const result = await login(request, fixture.env, async () => {
+    revoked = await device("sessions/revoke-all");
+    return "fixed";
+  });
+  assert.equal(revoked.status, 204);
+  assert.equal(result.status, 401);
+  assert.equal(result.headers.has("set-cookie"), false);
+});

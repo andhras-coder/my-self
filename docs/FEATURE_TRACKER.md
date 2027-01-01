@@ -1,8 +1,8 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **0/66 accepted** · FR-001 in progress · Local review available
+**1 January 2027** · **1/66 accepted** · FR-002 in review
 
-The first approved feature is **FR-001, single-owner password authentication**. Its scope covers valid and invalid login and prevention of additional owner registration. Session lifecycle is tracked separately under FR-002.
+The owner accepted **FR-001, single-owner password authentication**. Its scope covers valid and invalid login and prevention of additional owner registration. Session lifecycle is tracked separately under FR-002.
 
 ## How to approve one feature
 
@@ -27,8 +27,8 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-001 | Single-owner password authentication | In progress | 2027-01-01 | — |
-| FR-002 | Secure session lifecycle | Pending | — | — |
+| FR-001 | Single-owner password authentication | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-002 | Secure session lifecycle | In review | 2027-01-01 | — |
 | FR-003 | Server-enforced role and resource checks | Pending | — | — |
 | FR-004 | Expiring, scoped sharing links | Pending | — | — |
 | FR-005 | Revoke shared access | Pending | — | — |
@@ -185,12 +185,24 @@ Copy this block for each proposed feature and retain previous records.
 - **Environment variable names needed** —
 - **Test results, evidence and blockers** —
 
+## FR-002 work record
+
+- **Scope** — Restore a valid owner session on refresh, enforce idle and absolute expiry, sign out here or everywhere. No password changes or dashboard features.
+- **Dependencies** — FR-001, CONTROL_DB, existing session and CSRF secrets. FG-05 and FG-07 remain open for production. Test locally with synthetic sessions.
+- **Checks** — Verify cookie replay rejection, cross-origin and CSRF rejection, expiry boundaries, revocation across devices and responsive UI. No credential storage in browser scripts or external assets.
+
+- **Design** — Retrieved all 12 desktop and mobile FR-002 designs from Stitch. Used the generic Owner label and omitted unsupported encryption claims.
+- **API addition** — POST /api/v1/owner/auth/session/activity records interaction or an explicit request to stay signed in. Requires session cookie, same origin and CSRF token. Status reads never extend the idle timeout.
+- **Evidence** — 12 synthetic integration tests across FR-001 and FR-002, including an in-flight login during global revocation. Browser checks use the Worker with synthetic authentication and SQLite. Manual owner acceptance pending. Local sessions survive browser refresh and end on server restart. No production deployment.
+
 ## Decision log
 
 | Date | Feature | Owner decision or instruction | Scope |
 |---|---|---|---|
 | 2026-12-31 | All | Hold development | Explicit approval required for each feature |
 | 2027-01-01 | FR-001 | Start requested | Owner login only, prerequisites pending |
+| 2027-01-01 | FR-001 | Accepted after manual testing | Owner login, commit `da49fdb` |
+| 2027-01-01 | FR-002 | Start approved | Secure session lifecycle |
 
 ## Environment configuration
 

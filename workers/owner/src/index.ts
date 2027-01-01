@@ -1,52 +1,8 @@
 ﻿import { authenticate } from "./auth/firebase.ts";
 
-interface Env {
-  CONTROL_DB: D1Database;
-  OWNER_ORIGIN: string;
-  OWNER_FIREBASE_UID: string;
-  FIREBASE_PROJECT_ID: string;
-  FIREBASE_API_KEY: string;
-  OWNER_SESSION_HMAC_SECRET: string;
-  OWNER_CSRF_SECRET: string;
-}
-
-async function digest(secret: string, value: string) {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  return crypto.subtle.sign("HMAC", key, encoder.encode(value));
-}
-
+import { type Env, digest, responseTools } from "./auth/shared.ts";
 export async function login(req: Request, env: Env, verify = authenticate) {
-  const headers = new Headers({
-    "Cache-Control": "no-store",
-    "X-Request-ID": crypto.randomUUID(),
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-  });
-  function fail(status: number, code: string) {
-    headers.set("Content-Type", "application/problem+json");
-    const titles: Record<number, string> = {
-      400: "Bad Request",
-      401: "Unauthorized",
-      403: "Forbidden",
-      404: "Not Found",
-      405: "Method Not Allowed",
-      413: "Content Too Large",
-      415: "Unsupported Media Type",
-      429: "Too Many Requests",
-      503: "Service Unavailable",
-    };
-    return Response.json(
-      { type: "about:blank", title: titles[status], status, code },
-      { status, headers },
-    );
-  }
+  const { headers, fail } = responseTools();
   const url = new URL(req.url);
   if (url.pathname !== "/api/v1/owner/auth/login" || url.search)
     return fail(404, "NOT_FOUND");
@@ -142,6 +98,14 @@ export async function login(req: Request, env: Env, verify = authenticate) {
       );
       return fail(429, "RATE_LIMITED");
     }
+    // A revoke-all while the provider is verifying the password must win.
+    const owner = await db
+      .prepare(
+        "SELECT auth_epoch FROM owner_accounts WHERE owner_id='owner' AND enabled=1 AND firebase_uid=?",
+      )
+      .bind(env.OWNER_FIREBASE_UID)
+      .first<{ auth_epoch: number }>();
+    if (!owner) return fail(401, "INVALID_CREDENTIALS");
     const uid = await verify(
       body.email,
       body.password,
@@ -163,9 +127,18 @@ export async function login(req: Request, env: Env, verify = authenticate) {
         `INSERT INTO owner_sessions
       (session_id,owner_id,token_digest,digest_key_version,auth_epoch,created_at,last_seen_at,idle_expires_at,absolute_expires_at)
       SELECT ?,owner_id,?,1,auth_epoch,?,?,?,? FROM owner_accounts
-      WHERE owner_id='owner' AND firebase_uid=? AND enabled=1 RETURNING session_id`,
+      WHERE owner_id='owner' AND firebase_uid=? AND enabled=1 AND auth_epoch=? RETURNING session_id`,
       )
-      .bind(crypto.randomUUID(), tokenDigest, now, now, idle, absolute, uid)
+      .bind(
+        crypto.randomUUID(),
+        tokenDigest,
+        now,
+        now,
+        idle,
+        absolute,
+        uid,
+        owner.auth_epoch,
+      )
       .first();
     if (!session) return fail(401, "INVALID_CREDENTIALS");
     headers.set(
@@ -187,8 +160,11 @@ export async function login(req: Request, env: Env, verify = authenticate) {
   }
 }
 
+import { handleSession } from "./auth/session.ts";
 export default {
   fetch(req: Request, env: Env) {
-    return login(req, env);
+    return new URL(req.url).pathname === "/api/v1/owner/auth/login"
+      ? login(req, env)
+      : handleSession(req, env);
   },
 };

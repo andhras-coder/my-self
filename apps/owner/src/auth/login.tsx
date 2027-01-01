@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./login.css";
+import { SessionApp, type Notice } from "./session";
 
 function Logo() {
   return (
@@ -13,12 +14,12 @@ function Logo() {
     </div>
   );
 }
-function Login() {
+function Login({ onLogin, notice }: { onLogin: () => void; notice: Notice }) {
   const [visible, show] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [wait, setWait] = useState(0);
-  const [signed, setSigned] = useState(false);
+
   useEffect(() => {
     if (!wait) return;
     const timer = setTimeout(() => setWait(wait - 1), 1000);
@@ -45,7 +46,7 @@ function Login() {
       });
       if (response.status === 200 && (await response.json()).csrfToken) {
         form.reset();
-        setSigned(true);
+        onLogin();
       } else if (response.status === 429)
         setWait(Math.max(1, Number(response.headers.get("Retry-After")) || 60));
       else if (response.status === 401)
@@ -81,73 +82,78 @@ function Login() {
             </svg>
             Owner-only access
           </span>
-          {signed ? (
-            <div role="status">
-              <h1>Signed in</h1>
-              <p>Your owner session is active.</p>
+          <h1>Welcome back</h1>
+          <p>
+            Sign in with your owner credentials to unlock your personal vault.
+          </p>
+          {notice && (
+            <div className={"notice " + notice} role="status">
+              <strong>
+                {notice === "expired"
+                  ? "Session expired"
+                  : "You’ve been signed out"}
+              </strong>
+              {notice === "expired"
+                ? "Your session has expired for security reasons. Please sign in again to continue."
+                : notice === "revoked"
+                  ? "Your session has been revoked. Please sign in again to access your workspace."
+                  : "Sign in again to access your workspace."}
             </div>
-          ) : (
-            <>
-              <h1>Welcome back</h1>
-              <p>
-                Sign in with your owner credentials to unlock your personal
-                vault.
-              </p>
-              <form method="post" onSubmit={submit}>
-                <label>
-                  Email address
-                  <input
-                    name="email"
-                    type="email"
-                    placeholder="owner@myself.ai"
-                    autoComplete="username"
-                    required
-                    maxLength={254}
-                    readOnly={busy}
-                  />
-                </label>
-                <div>
-                  <label htmlFor="password">Password</label>
-                  <div className="field">
-                    <input
-                      id="password"
-                      name="password"
-                      type={visible ? "text" : "password"}
-                      autoComplete="current-password"
-                      placeholder="Enter your password"
-                      required
-                      readOnly={busy}
-                    />
-                    <button
-                      type="button"
-                      aria-label={visible ? "Hide password" : "Show password"}
-                      onClick={() => show(!visible)}
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M2 12Q12-2 22 12 12 26 2 12Z" />
-                        <circle cx="12" cy="12" r="3" />
-                        {visible && <path d="M3 3l18 18" />}
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                {(error || wait > 0) && (
-                  <div role="alert">
-                    {wait
-                      ? "Too many login attempts. Please wait before trying again."
-                      : error}
-                  </div>
-                )}
-                <button className="submit" disabled={busy || wait > 0}>
-                  {busy
-                    ? "Signing in…"
-                    : wait
-                      ? "Try again in " + wait + "s"
-                      : "Sign In"}
-                </button>
-              </form>
-            </>
           )}
+          <form method="post" onSubmit={submit}>
+            <label>
+              Email address
+              <input
+                name="email"
+                type="email"
+                placeholder="owner@myself.ai"
+                autoComplete="username"
+                required
+                maxLength={254}
+                readOnly={busy}
+              />
+            </label>
+            <div>
+              <label htmlFor="password">Password</label>
+              <div className="field">
+                <input
+                  id="password"
+                  name="password"
+                  type={visible ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                  readOnly={busy}
+                />
+                <button
+                  type="button"
+                  aria-label={visible ? "Hide password" : "Show password"}
+                  onClick={() => show(!visible)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12Q12-2 22 12 12 26 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    {visible && <path d="M3 3l18 18" />}
+                  </svg>
+                </button>
+              </div>
+            </div>
+            {(error || wait > 0) && (
+              <div role="alert">
+                {wait
+                  ? "Too many login attempts. Please wait before trying again."
+                  : error}
+              </div>
+            )}
+            <button className="submit" disabled={busy || wait > 0}>
+              {busy
+                ? "Signing in…"
+                : wait
+                  ? "Try again in " + wait + "s"
+                  : "Sign In"}
+            </button>
+          </form>
+
           <footer>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="5" y="10" width="14" height="12" rx="2" />
@@ -160,4 +166,6 @@ function Login() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<Login />);
+createRoot(document.getElementById("root")!).render(
+  <SessionApp Login={Login} Logo={Logo} />,
+);

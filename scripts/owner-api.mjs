@@ -34,7 +34,7 @@ for (const name of [
 createServer(async (req, res) => {
   try {
     if (req.headers.host !== origin.host) return res.writeHead(403).end();
-    if (req.method === "GET") {
+    if (req.method === "GET" && !req.url.startsWith("/api/")) {
       const file = req.url === "/" ? "index.html" : req.url.slice(1);
       const types = {
         html: "text/html; charset=utf-8",
@@ -59,9 +59,16 @@ createServer(async (req, res) => {
       });
       return res.end(bytes);
     }
-    if (req.url !== "/api/v1/owner/auth/login") return res.writeHead(404).end();
+    if (!req.url.startsWith("/api/v1/owner/auth/"))
+      return res.writeHead(404).end();
     const headers = new Headers();
-    for (const name of ["content-type", "origin"]) {
+    for (const name of [
+      "content-type",
+      "origin",
+      "cookie",
+      "x-csrf-token",
+      "sec-fetch-site",
+    ]) {
       if (req.headers[name]) headers.set(name, req.headers[name]);
     }
     const request = new Request(origin.origin + req.url, {
