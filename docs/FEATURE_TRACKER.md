@@ -1,8 +1,8 @@
 ﻿# MySelf AI feature tracker
 
-**31 December 2026** · Scaffold complete · **0/66 accepted** · Active feature **None**
+**1 January 2027** · **0/66 accepted** · FR-001 in progress · Local review available
 
-Development is on hold. The proposed first feature is **FR-001, single-owner password authentication**. Its scope covers valid and invalid login and prevention of additional owner registration. Session lifecycle is tracked separately under FR-002.
+The first approved feature is **FR-001, single-owner password authentication**. Its scope covers valid and invalid login and prevention of additional owner registration. Session lifecycle is tracked separately under FR-002.
 
 ## How to approve one feature
 
@@ -17,7 +17,7 @@ Development is on hold. The proposed first feature is **FR-001, single-owner pas
 - [x] Scaffold created. The [API design](MySelf_AI_API_Design_v1.0.md) records approval of the [PRD](MySelf_AI_PRD_v1.0.md), [architecture](MySelf_AI_System_Design_Architecture_v1.0.md) and [database design](MySelf_AI_Database_Design_v1.0.md).
 - [ ] Resolve the missing companion `MySelf_AI_OpenAPI_v1.0.yaml` and record API design approval.
 - [ ] Check [PRD section 15.2](MySelf_AI_PRD_v1.0.md) before each feature. Record applicable gate evidence and any separately approved scope changes. Preserve the ₹0 constraint.
-- [ ] Record explicit approval for the first feature.
+- [x] Record explicit approval for the first feature.
 
 ## Feature queue
 
@@ -27,7 +27,7 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-001 | Single-owner password authentication | Pending | — | — |
+| FR-001 | Single-owner password authentication | In progress | 2027-01-01 | — |
 | FR-002 | Secure session lifecycle | Pending | — | — |
 | FR-003 | Server-enforced role and resource checks | Pending | — | — |
 | FR-004 | Expiring, scoped sharing links | Pending | — | — |
@@ -166,6 +166,15 @@ See PRD section 13 for evidence requirements. Pending means no passing evidence 
 | FG-09 | Do text/PDF/DOCX generation and Telugu OCR/rendering fit verified capacity? | Pending | — |
 | FG-10 | Is production use of real confidential documents safe enough? | Pending | — |
 
+## FR-001 work record
+
+- **Scope** — Owner login only via POST /api/v1/owner/auth/login. No registration, logout, renewal, recovery or other features.
+- **Contract** — API design sections 4 and 13.2 describe LoginRequest and OwnerSession. The normative YAML is missing and API approval remains open.
+- **Checks** — Valid synthetic owner receives a session. Wrong passwords and other identities receive the same generic error. Reject cross-origin requests and user-selected UIDs. Check cookie flags, absence of credentials in logs and responses, and absence of registration routes.
+- **Gates** — FG-05 requires verification of Firebase Spark signup restrictions, fixed UID, recovery and session security. Check free usage and abuse limits under FG-07. FG-10 blocks real confidential data.
+- **Configuration** — OWNER_ORIGIN, FIREBASE_PROJECT_ID, FIREBASE_API_KEY, OWNER_FIREBASE_UID, OWNER_SESSION_HMAC_SECRET, OWNER_CSRF_SECRET. Keep values out of Git.
+- **Evidence** — Six synthetic tests pass using Node SQLite and mocked authentication (npm run test:owner). Worker type checks pass (npm run check:owner). Provisional login fields are email and password. Stitch desktop export integrated. Mobile layout and feedback states adapted from the responsive export. Chromium tests passed with mocked login responses. Run npm run dev:owner for local Firebase sign-in on localhost with an in-memory database. Live Firebase authentication, signup restrictions, D1 provisioning, owner account setup and end-to-end verification remain open.
+
 ## Feature work record
 
 Copy this block for each proposed feature and retain previous records.
@@ -181,6 +190,7 @@ Copy this block for each proposed feature and retain previous records.
 | Date | Feature | Owner decision or instruction | Scope |
 |---|---|---|---|
 | 2026-12-31 | All | Hold development | Explicit approval required for each feature |
+| 2027-01-01 | FR-001 | Start requested | Owner login only, prerequisites pending |
 
 ## Environment configuration
 
@@ -188,4 +198,4 @@ The root `.env` holds local configuration. Keep it private. The matching `.env.e
 
 Only expose explicitly public settings to browser builds. Limit each Worker to the secrets and bindings it needs. Keep deployment credentials out of application runtime. Use Worker secrets for deployed sensitive values and D1 bindings for databases. Owner passwords and backup recovery secrets remain owner-controlled.
 
-No application reads these files yet. No credentials have been generated or supplied.
+The Worker expects runtime bindings. Keep the local Firebase configuration private.

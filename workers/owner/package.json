@@ -1,5 +1,8 @@
 {
   "name": "@myself-ai/worker-owner",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "jose": "^6.3.1"
+  }
 }

@@ -1,0 +1,210 @@
+﻿@import "@fontsource-variable/commissioner/index.css";
+@import "@fontsource-variable/red-hat-display/index.css";
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #131b30;
+  font:
+    14px/20px "Commissioner Variable",
+    sans-serif;
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px;
+  gap: 32px;
+  background: linear-gradient(135deg, #0b1222, #141c30 48%, #332e80);
+  color: #dce4ff;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    700 20px "Red Hat Display Variable",
+    sans-serif;
+  letter-spacing: -0.65px;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.logo svg {
+  background: #251b50;
+  color: #c4bcff;
+  border: 1px solid #594b91;
+  border-radius: 12px;
+  padding: 8px;
+  width: 40px;
+  height: 40px;
+}
+.art {
+  align-self: center;
+  width: min(100%, 448px);
+  aspect-ratio: 448/462;
+  background: center/cover url("./vault.png");
+  border: 1px solid #ffffff20;
+  border-radius: 24px;
+}
+strong {
+  font-size: 16px;
+}
+aside p {
+  color: #c4c8db;
+  max-width: 410px;
+  margin-top: 6px;
+}
+section {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+.panel {
+  width: min(100%, 400px);
+}
+.panel .logo {
+  display: none;
+}
+.badge,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.badge {
+  width: max-content;
+  border: 1px solid #c6c5df;
+  border-radius: 24px;
+  padding: 2px 12px;
+  color: #1c1679;
+  background: #f3f3ff;
+}
+.badge svg {
+  width: 13px;
+}
+h1 {
+  font:
+    700 32px/40px "Red Hat Display Variable",
+    sans-serif;
+  letter-spacing: -0.5px;
+  margin: 8px 0;
+}
+p {
+  margin: 0;
+  color: #47495a;
+  max-width: 350px;
+}
+form {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+}
+label {
+  font-weight: 600;
+}
+input,
+button {
+  font: inherit;
+  border-radius: 8px;
+}
+input {
+  display: block;
+  margin-top: 4px;
+  padding: 12px 16px;
+  width: 100%;
+  border: 1px solid #c7c4dd;
+  font-weight: 400;
+  color: inherit;
+}
+input::placeholder {
+  color: #49495a;
+}
+.field {
+  position: relative;
+}
+.field input {
+  padding-right: 48px;
+}
+button {
+  border: 0;
+  cursor: pointer;
+}
+.field button {
+  position: absolute;
+  right: 2px;
+  top: 1px;
+  width: 46px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: #47495a;
+}
+.submit {
+  background: #1b1567;
+  color: white;
+  height: 48px;
+  font-weight: 600;
+}
+.submit:hover {
+  background: #31298c;
+}
+.submit:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #7968ef;
+  outline-offset: 2px;
+}
+[role="alert"] {
+  color: #912036;
+  background: #fff1f3;
+  padding: 12px;
+  border-radius: 8px;
+}
+footer {
+  margin-top: 32px;
+  border-top: 1px solid #dbddec;
+  padding-top: 14px;
+  color: #47495a;
+}
+footer svg {
+  width: 16px;
+}
+@media (max-width: 1023px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    display: none;
+  }
+  .panel .logo {
+    display: flex;
+    margin-bottom: 40px;
+  }
+  section {
+    padding: 32px 24px;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  input {
+    font-size: 16px;
+  }
+}
