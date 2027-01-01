@@ -1,7 +1,6 @@
 ﻿import { localVault } from "./local-vault.mjs";
 import publicWorker from "../workers/public/src/index.ts";
 import restricted from "../workers/restricted/src/index.ts";
-import { sampleResources } from "./sample-resources.mjs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { localControl, localPublic } from "./local-control.mjs";
@@ -21,11 +20,11 @@ if (
 }
 
 const { db, binding } = localControl(process.env.OWNER_FIREBASE_UID);
-const catalog = sampleResources(db);
+const catalog = { generation: crypto.randomUUID(), items: [] };
 const publicDB = localPublic();
 let vault;
 try {
-  vault = localVault(db, catalog);
+  vault = localVault(db, catalog, publicDB.replaceFacts);
 } catch (error) {
   if (error.errcode !== 5) throw error;
   db.close();
@@ -170,7 +169,7 @@ if (
 )
   throw Error("Use an isolated local public origin on 127.0.0.2");
 start(publicOrigin, "public", publicWorker, {
-  PUBLIC_DB: publicDB,
+  PUBLIC_DB: { ...publicDB },
   PUBLIC_ORIGIN: publicOrigin.origin,
   PUBLIC_RATE_LIMIT_HMAC_SECRET: process.env.PUBLIC_RATE_LIMIT_HMAC_SECRET,
 });

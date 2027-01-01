@@ -51,7 +51,26 @@ export function localPublic() {
       "utf8",
     ),
   );
-  return adapter(db);
+  // Only the owner adapter gets the projection writer. No source metadata crosses over.
+  db.exec(
+    "CREATE TABLE approved_facts (id TEXT PRIMARY KEY,title TEXT NOT NULL,excerpt TEXT NOT NULL)",
+  );
+  const binding = adapter(db);
+  Object.defineProperty(binding, "replaceFacts", {
+    value(facts) {
+      db.exec("DELETE FROM approved_facts");
+      db.exec("BEGIN");
+      try {
+        const put = db.prepare("INSERT INTO approved_facts VALUES(?,?,?)");
+        for (const fact of facts) put.run(fact.id, fact.title, fact.text);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  });
+  return binding;
 }
 function adapter(db) {
   return {

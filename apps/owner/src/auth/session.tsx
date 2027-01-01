@@ -1,5 +1,6 @@
 ﻿import { Vault } from "../vault/Vault";
 import { Resources } from "../resources/resources";
+import { Knowledge, type Entry } from "../knowledge/Knowledge";
 import { Processing } from "../processing/Processing";
 import { Links } from "../sharing/links";
 import { Settings, Sensitive } from "./security";
@@ -37,6 +38,11 @@ const format = (iso: string) =>
 export function SessionApp({ Login, Logo }: Props) {
   const [page, go] = useState("Workspace");
   const [processingId, setProcessingId] = useState<string>();
+  const [entry, setEntry] = useState<Entry>();
+  function knowledge(entry: Entry) {
+    setEntry(entry);
+    go("Knowledge");
+  }
   const [expanded, expand] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -54,6 +60,8 @@ export function SessionApp({ Login, Logo }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const finish = useCallback((reason: Notice) => {
+    setEntry(undefined);
+    setProcessingId(undefined);
     go("Workspace");
     expand(false);
     active.current = false;
@@ -283,6 +291,7 @@ export function SessionApp({ Login, Logo }: Props) {
               "Workspace",
               "Document Vault",
               "Document Processing",
+              "Knowledge",
               "Shared Links",
               "Resources",
               "Security Settings",
@@ -292,6 +301,7 @@ export function SessionApp({ Login, Logo }: Props) {
                 aria-current={page === label ? "page" : undefined}
                 onClick={() => {
                   setProcessingId(undefined);
+                  setEntry(undefined);
                   go(label);
                   expand(false);
                 }}
@@ -324,6 +334,7 @@ export function SessionApp({ Login, Logo }: Props) {
       </header>
       {page === "Document Vault" ? (
         <Vault
+          knowledge={knowledge}
           csrf={session.csrfToken}
           refresh={() => void request()}
           process={(id) => {
@@ -331,8 +342,20 @@ export function SessionApp({ Login, Logo }: Props) {
             go("Document Processing");
           }}
         />
+      ) : page === "Knowledge" ? (
+        <Knowledge
+          entry={entry}
+          csrf={session.csrfToken}
+          refresh={() => void request()}
+          go={go}
+          process={(id) => {
+            setProcessingId(id);
+            go("Document Processing");
+          }}
+        />
       ) : page === "Document Processing" ? (
         <Processing
+          knowledge={knowledge}
           initial={processingId}
           csrf={session.csrfToken}
           refresh={() => void request()}

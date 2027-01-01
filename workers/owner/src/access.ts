@@ -87,7 +87,10 @@ export async function ownerRoutes(req: Request, env: Env) {
         .first())
     )
       return fail(401, "AUTH_REQUIRED");
-    if (env.VAULT && /^processing\/jobs(?:\/|$)/.test(path))
+    if (
+      env.VAULT &&
+      /^(processing\/jobs|knowledge|approvals)(?:\/|$)/.test(path)
+    )
       return await env.VAULT.handle(req, path, auth.hash);
     if (
       path.startsWith("resources/") ||
@@ -177,7 +180,7 @@ export async function ownerRoutes(req: Request, env: Env) {
     if (path === "resources" && req.method === "GET") {
       const { results } = await db
         .prepare(
-          `SELECT p.* FROM resource_policies p WHERE p.generation_id=? AND lifecycle='ACTIVE' AND parent_document_id IS NULL AND ${authorized} LIMIT 200`,
+          `SELECT p.* FROM resource_policies p WHERE p.generation_id=? AND lifecycle='ACTIVE' AND parent_document_id IS NULL AND ${authorized} LIMIT 600`,
         )
         .bind(generation, ...check())
         .all<Policy>();

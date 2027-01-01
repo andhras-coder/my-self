@@ -351,5 +351,32 @@ export function processingJobs({ db, docs, key, seal, open, binary, digest }) {
     }
     return missing();
   }
-  return { handle, withdraw, usage };
+  function sections(id) {
+    const j = get(id);
+    if (
+      !j ||
+      j.state !== "Completed" ||
+      docs.get(j.document)?.version !== j.version
+    )
+      return;
+    const data = Buffer.concat(
+      Array.from({ length: j.received }, (_, i) => part(j, i)),
+    );
+    if (digest(data) !== j.sha256)
+      throw Error("Extraction integrity check failed");
+    return { job: j, sections: JSON.parse(data.toString("utf8")) };
+  }
+  function finishReview(id) {
+    const j = get(id);
+    if (
+      !j ||
+      j.state !== "Completed" ||
+      docs.get(j.document)?.version !== j.version
+    )
+      return false;
+    j.knowledgeReviewed = Date.now();
+    save(j);
+    return true;
+  }
+  return { handle, withdraw, usage, sections, finishReview };
 }

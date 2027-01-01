@@ -10,6 +10,7 @@ import {
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { processingJobs } from "./processing-jobs.mjs";
+import { knowledgeStore } from "./knowledge.mjs";
 import { valid } from "../workers/owner/src/auth/session.ts";
 import { readJson } from "../workers/shared/access.ts";
 import { responseTools } from "../workers/shared/http.ts";
@@ -117,7 +118,7 @@ async function binary(req, n) {
   }
 }
 
-export function localVault(db, catalog) {
+export function localVault(db, catalog, replaceFacts) {
   const {
     VAULT_WRAPPING_KEY,
     VAULT_KEY_VERSION,
@@ -200,11 +201,22 @@ export function localVault(db, catalog) {
     policy(d);
     register(d);
   }
+  const knowledge = knowledgeStore({
+    db,
+    docs,
+    catalog,
+    key,
+    seal,
+    open,
+    processing,
+    replaceFacts,
+  });
   function commit(d, upload, remove = false) {
     db.exec("BEGIN IMMEDIATE");
     try {
       // Drop only affected scopes. Other originals on a mixed link remain accessible.
       if (docs.has(d.id)) {
+        knowledge.invalidate(d.id, remove, d.locked);
         if (remove || upload) processing.withdraw(d.id);
         db.prepare(
           "DELETE FROM grant_scopes WHERE generation_id=? AND resource_id=?",
@@ -243,6 +255,7 @@ export function localVault(db, catalog) {
       docs.delete(d.id);
       catalog.items = catalog.items.filter((r) => r.id !== d.id);
     } else register(d);
+    knowledge.refresh();
     for (const [id, u] of pending) if (u.doc.id === d.id) pending.delete(id);
   }
   function holds() {
@@ -274,6 +287,8 @@ export function localVault(db, catalog) {
     const missing = () => fail(404, "RESOURCE_UNAVAILABLE"),
       conflict = () => fail(409, "STALE_REVISION");
     if (kind === "processing") return processing.handle(req, path, live);
+    if (kind === "knowledge" || kind === "approvals")
+      return knowledge.handle(req, path, live);
     if (extra !== undefined) return missing();
     const body =
       method === "POST" || method === "PATCH" ? await readJson(req) : null;

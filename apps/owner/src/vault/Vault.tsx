@@ -104,17 +104,22 @@ function Preview({ doc, refresh }: { doc: Doc; refresh: () => void }) {
   );
 }
 export function Vault({
+  knowledge,
   csrf,
   refresh,
   process,
 }: {
   process: (id: string) => void;
+  knowledge: (entry: import("../knowledge/Knowledge").Entry) => void;
   csrf: string;
   refresh: () => void;
 }) {
   const [jobs, setJobs] = useState<import("../processing/Processing").Job[]>(
     [],
   );
+  const [facts, setFacts] = useState<
+    { source: string; classification: string }[] | null
+  >(null);
   const [docs, setDocs] = useState<Doc[]>([]),
     [loading, load] = useState(true),
     [error, fail] = useState(""),
@@ -210,6 +215,7 @@ export function Vault({
     fail("");
     try {
       setDocs(await api("documents"));
+      setFacts((await api("knowledge").catch(() => null))?.items ?? null);
       setJobs((await api("processing/jobs").catch(() => null))?.items ?? []);
       turn(0);
     } catch (err) {
@@ -547,6 +553,24 @@ export function Vault({
               </p>
             )}
             <Preview doc={doc} refresh={refresh} />
+            <h3>Knowledge</h3>
+            <p>
+              {facts
+                ? ["Private", "Restricted", "Public"]
+                    .map(
+                      (c) =>
+                        c +
+                        " " +
+                        facts.filter(
+                          (k) => k.source === doc.id && k.classification === c,
+                        ).length,
+                    )
+                    .join(" · ")
+                : "Knowledge counts unavailable"}
+            </p>
+            <button onClick={() => knowledge({ id: doc.id })}>
+              View Related Knowledge
+            </button>
             <button onClick={() => process(doc.id)}>
               Document Processing ·{" "}
               {jobs.find((j) => j.document === doc.id)?.state ||
@@ -598,7 +622,8 @@ export function Vault({
               {mode === "Delete document" ? (
                 <p className="vwarning">
                   Permanently delete this original? Access through existing
-                  links will end immediately. This cannot be undone.
+                  links will end immediately. Related knowledge and its history
+                  will also be deleted. This cannot be undone.
                 </p>
               ) : (
                 <>
@@ -607,7 +632,8 @@ export function Vault({
                       {doc && (
                         <p className="vwarning">
                           Version {doc.number + 1} will be private. Existing
-                          links will lose access.
+                          links will lose access. Related knowledge will need a
+                          fresh review.
                         </p>
                       )}
                       <label

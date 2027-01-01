@@ -1,0 +1,440 @@
+.workspace main.knowledge {
+  max-width: 1280px;
+  padding: 36px 24px;
+  color: #0b1326;
+  overflow-wrap: anywhere;
+}
+.knowledge fieldset,
+.knowledge .stack,
+.knowledge form,
+.knowledge .koptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.workspace .knowledge section {
+  place-items: stretch;
+  padding: 0;
+}
+.workspace .knowledge .danger {
+  background: #fff3f1;
+  color: #aa1c21;
+  border-color: #efabaf;
+}
+.workspace .knowledge .danger:hover {
+  background: #ffdfd9;
+}
+.knowledge .kline,
+.knowledge .ktabs,
+.knowledge label.check,
+.knowledge .koptions label,
+.knowledge .kstats span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.knowledge .kline,
+.knowledge .kstats span {
+  justify-content: space-between;
+}
+.workspace .knowledge h1,
+.workspace .knowledge h2,
+.workspace .knowledge h3,
+.workspace .knowledge p {
+  margin: 0;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.workspace .knowledge h1 {
+  font-size: 30px;
+  letter-spacing: -0.7px;
+}
+.workspace .knowledge h2 {
+  font-size: 19px;
+}
+.workspace .knowledge p {
+  font-size: 14px;
+  color: #49485b;
+}
+.knowledge small {
+  color: #5d6074;
+  font-size: 12px;
+  font-weight: 450;
+}
+.knowledge button,
+.knowledge input,
+.knowledge select,
+.knowledge textarea {
+  border-radius: 9px;
+  border: 1px solid #cbc9da;
+  color: #1a146b;
+  background: #fff;
+  font:
+    550 14px "Commissioner Variable",
+    sans-serif;
+  min-height: 42px;
+  padding: 10px 14px;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.knowledge input,
+.knowledge select,
+.knowledge textarea {
+  color: #161d33;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.knowledge textarea {
+  resize: vertical;
+}
+.knowledge input[type="checkbox"],
+.knowledge input[type="radio"] {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  accent-color: #1a146b;
+}
+.knowledge .check,
+.knowledge .koptions label {
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+.knowledge .koptions label {
+  padding: 12px;
+  border: 1px solid #dedde9;
+  border-radius: 10px;
+}
+.knowledge .koptions label:has(:checked) {
+  background: #f5f5ff;
+  border-color: #312e81;
+}
+.knowledge label {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.knowledge .tools input {
+  flex: 1;
+  min-width: 190px;
+}
+.knowledge .tools select {
+  max-width: 190px;
+}
+.knowledge button.primary,
+.knowledge .question {
+  background: #1a146b;
+  color: white;
+  border-color: #1a146b;
+}
+.knowledge button.primary:hover {
+  background: #312e81;
+}
+.knowledge button.danger {
+  color: #ac2523;
+  border-color: #f4bdb8;
+}
+.knowledge button.link,
+.knowledge .ktabs button {
+  background: transparent;
+  border: 0;
+  padding: 8px;
+  justify-self: start;
+}
+.knowledge button:disabled {
+  opacity: 0.55;
+}
+.knowledge .ktabs {
+  border-bottom: 1px solid #dedde9;
+}
+.knowledge .ktabs button {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.knowledge .ktabs [aria-pressed="true"] {
+  color: #1a146b;
+  border-color: #1a146b;
+  font-weight: 700;
+}
+.knowledge i.material-symbols-outlined {
+  font-size: 18px;
+}
+.kstats,
+.ksplit,
+.knowledge .kgrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+.ksplit,
+.knowledge .kgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.ksplit.wide {
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+}
+.knowledge .kstats button,
+.knowledge article,
+.knowledge .klist,
+.knowledge .kgrid .krow,
+.knowledge .kinfo,
+.knowledge [role="alert"],
+.knowledge [role="status"],
+.knowledge .privateNotice {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  border: 1px solid #dedde9;
+  background: white;
+  padding: 22px;
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #131b3004;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.knowledge .kstats button {
+  text-align: left;
+  color: #131b30;
+  gap: 5px;
+  padding: 18px;
+}
+.knowledge .kstats strong {
+  font-size: 24px;
+}
+.knowledge .kstats button:nth-child(3) strong {
+  color: #92400e;
+}
+.knowledge .kstats button:nth-child(4) strong {
+  color: #166534;
+}
+.knowledge .kinfo,
+.knowledge .privateNotice,
+.knowledge [role="alert"],
+.knowledge [role="status"] {
+  padding: 14px 18px;
+  background: #f1f2ff;
+  color: #1a146b;
+  border-color: #d5d7f5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.knowledge .privateNotice {
+  background: #0b1326;
+  color: white;
+}
+.knowledge [role="alert"] {
+  background: #ffe6e2;
+  color: #aa1d15;
+}
+.knowledge [role="status"] {
+  background: #e2f8e8;
+  color: #166534;
+}
+.knowledge .klist {
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+}
+.knowledge .krow {
+  display: grid;
+  grid-template-columns: 1.4fr 1.1fr 0.9fr 0.9fr 1fr 0.85fr 175px;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #eceaf4;
+  padding: 14px 16px;
+  font-size: 13px;
+}
+.knowledge .krow:last-child {
+  border: none;
+}
+.knowledge .krow.heading {
+  background: #f5f5ff;
+  color: #565468;
+  font-size: 12px;
+}
+.knowledge .krow button {
+  font-size: 12px;
+  padding: 7px 9px;
+  min-height: 34px;
+}
+.kb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #253452;
+  background: #eef0f9;
+  padding: 4px 9px;
+  width: fit-content;
+}
+.knowledge .kb i {
+  font-size: 14px;
+}
+.kb[data-access="Public"] {
+  background: #dcfce7;
+  color: #166534;
+}
+.kb[data-access="Restricted"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+.knowledge .center {
+  padding: 64px 20px;
+  justify-items: center;
+  text-align: center;
+}
+.knowledge .sticky {
+  background: white;
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid #dedde9;
+  padding: 14px;
+}
+.knowledge .overlay {
+  position: fixed;
+  inset: 0;
+  background: #0b13265e;
+  display: grid;
+  place-items: center;
+  z-index: 15;
+}
+.knowledge .overlay article {
+  width: min(520px, 95vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.knowledge .question {
+  padding: 12px 16px;
+  border-radius: 16px;
+  width: fit-content;
+  margin: 10px 0 10px auto;
+}
+.knowledge .mobile {
+  display: none;
+}
+@media (min-width: 981px) {
+  .workspace header nav button {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 981px) and (max-width: 1130px) {
+  .workspace header nav button {
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+  .workspace header summary span {
+    display: none;
+  }
+  .workspace header > div {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1100px) {
+  .knowledge .krow.heading {
+    display: none;
+  }
+  .knowledge .krow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .knowledge .kstats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 780px) {
+  .workspace main.knowledge {
+    padding: 20px 14px;
+    gap: 14px;
+  }
+  .workspace .knowledge h1 {
+    font-size: 24px;
+  }
+  .ksplit,
+  .ksplit.wide,
+  .knowledge .kgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .knowledge .kstats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .knowledge .kstats span {
+    flex-wrap: nowrap;
+    font-size: 12px;
+  }
+  .knowledge .kstats button {
+    gap: 0;
+  }
+  .knowledge .kstats button i {
+    display: none;
+  }
+  .knowledge .kstats button {
+    padding: 12px;
+  }
+  .knowledge .kstats button:last-child {
+    grid-column: 1/-1;
+  }
+  .knowledge .kstats small,
+  .knowledge .hideSmall {
+    display: none;
+  }
+  .knowledge .mobile {
+    display: block;
+  }
+  .knowledge .klist {
+    background: transparent;
+    border: none;
+    gap: 10px;
+  }
+  .knowledge .krow:not(.heading) {
+    display: flex;
+    flex-wrap: wrap;
+    background: white;
+    justify-content: space-between;
+    border-radius: 12px;
+    border: 1px solid #dedde9;
+  }
+  .knowledge .krow strong,
+  .knowledge .krow .kline {
+    width: 100%;
+  }
+  .knowledge .krow button,
+  .knowledge button {
+    min-height: 44px;
+  }
+  .knowledge .tools input {
+    flex-basis: 100%;
+  }
+  .knowledge .tools select {
+    flex: 1 1 40%;
+    max-width: 100%;
+  }
+  .knowledge .ktabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .knowledge .ktabs button {
+    flex: none;
+  }
+  .knowledge .overlay {
+    align-items: end;
+  }
+  .knowledge .overlay article {
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+  }
+  .knowledge article {
+    padding: 16px;
+  }
+}

@@ -10,6 +10,7 @@ const icon = (name: string) => (
   </i>
 );
 export type Job = {
+  knowledgeReviewed?: number;
   id: string;
   document: string;
   state: string;
@@ -117,6 +118,7 @@ function Source({
   return url ? <img alt="Original page" src={url} /> : <pre>{text}</pre>;
 }
 export function Processing({
+  knowledge,
   csrf,
   refresh,
   go,
@@ -126,6 +128,7 @@ export function Processing({
   refresh: () => void;
   go: (name: string) => void;
   initial?: string;
+  knowledge: (entry: import("../knowledge/Knowledge").Entry) => void;
 }) {
   const [docs, setDocs] = useState<Doc[]>([]),
     [jobs, update] = useState<Job[]>([]),
@@ -814,6 +817,36 @@ export function Processing({
                     {doc.title}
                   </h1>
                   {badge(job.state)}
+                  {section &&
+                    job.state === "Completed" &&
+                    (!doc.locked || reveal) && (
+                      <button
+                        className="accent"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const selected =
+                            window.getSelection()?.toString().trim() || "";
+                          knowledge({
+                            id: doc.id,
+                            page: index,
+                            excerpt:
+                              selected && section.text.includes(selected)
+                                ? selected
+                                : "",
+                            version: doc.version,
+                          });
+                        }}
+                      >
+                        Create Knowledge
+                      </button>
+                    )}
+                  <small>
+                    {job.state === "Review required"
+                      ? "OCR review required"
+                      : job.knowledgeReviewed
+                        ? "Knowledge reviewed"
+                        : "Knowledge pending review"}
+                  </small>
                   <button onClick={() => go("Document Vault")}>
                     Document Vault
                   </button>

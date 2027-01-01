@@ -1,6 +1,6 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **20/66 accepted** · M-06 in local review
+**1 January 2027** · **25/66 accepted** · M-07 in local review
 
 ## Module approval workflow
 
@@ -41,6 +41,12 @@ Check uploads, search, private identity locking, restricted downloads, replaceme
 The 26 exported Stitch designs inform the dashboard, selection drawer, progress, results, history, queue and vault integration. Restart the local server, then select Document Processing. Use fictional originals for review. The browser runs PDF.js, English and Telugu Tesseract OCR and Office XML extraction locally. Results and source references are encrypted separately from originals. Replacement and deletion withdraw those results. Review confirms extraction quality only and does not change sharing permissions.
 
 Local limits are one active attempt, ten minutes per attempt, 80 PDF pages, 40 sheets and 10 MB per extraction within the 40 MB derived budget. OCR confidence below 90% prompts review. No automated test files added. Production parser hardening, device limits, full document coverage and live deployment remain unverified.
+
+## M-07 local review
+
+The owner can add private facts or select excerpts from completed extractions. OCR review must be completed first. Restricted items require a separate grant. Publication requires confirmation of the exact version and projects only the reviewed title and excerpt into the local public database with an opaque version ID. The preview is illustrative. Public AI and production deployment remain separate.
+
+The 30 exported Stitch screen pairs guided desktop and mobile implementation. Review with synthetic records. Verify protected identity handling, sensitive text detection, stale approvals, restricted grants and withdrawal. Pattern matching cannot identify every sensitive detail. The local adapter rebuilds active projections from encrypted versions on startup. Use up to 500 items and 25 excerpts per approval. No automated test files added.
 
 ## Before development
 
@@ -115,20 +121,20 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-034 | Extract supported readable content | In review | 2027-01-01 | — |
-| FR-035 | Scanned-document OCR | In review | 2027-01-01 | — |
-| FR-036 | Handle unsafe or unsupported input | In review | 2027-01-01 | — |
-| FR-037 | Preserve original independently | In review | 2027-01-01 | — |
-| FR-038 | Review processing status | In review | 2027-01-01 | — |
+| FR-034 | Extract supported readable content | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-035 | Scanned-document OCR | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-036 | Handle unsafe or unsupported input | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-037 | Preserve original independently | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-038 | Review processing status | Accepted | 2027-01-01 | 2027-01-01 |
 
 ### M-07 Knowledge approval system
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-039 | Private-by-default ingestion | Pending | — | — |
-| FR-040 | Review and publish selected knowledge | Pending | — | — |
-| FR-041 | Withdraw or reclassify | Pending | — | — |
-| FR-042 | Sensitive-publication safeguard | Pending | — | — |
+| FR-039 | Private-by-default ingestion | In review | 2027-01-01 | — |
+| FR-040 | Review and publish selected knowledge | In review | 2027-01-01 | — |
+| FR-041 | Withdraw or reclassify | In review | 2027-01-01 | — |
+| FR-042 | Sensitive-publication safeguard | In review | 2027-01-01 | — |
 
 ### M-08 Document generation
 
@@ -241,6 +247,8 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | M-05 | Local review | FR-026 through FR-033, owner acceptance pending |
 | 2027-01-01 | M-05 | Accepted after manual review | Local implementation 77e9cd8 |
 | 2027-01-01 | M-06 | Development approved | FR-034 through FR-038, owner acceptance pending |
+| 2027-01-01 | M-06 | Accepted after manual review | Local implementation 08b0347 |
+| 2027-01-01 | M-07 | Development approved | FR-039 through FR-042, owner acceptance pending |
 
 ## Environment configuration
 
