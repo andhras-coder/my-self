@@ -87,6 +87,8 @@ export async function ownerRoutes(req: Request, env: Env) {
         .first())
     )
       return fail(401, "AUTH_REQUIRED");
+    if (env.VAULT && /^processing\/jobs(?:\/|$)/.test(path))
+      return await env.VAULT.handle(req, path, auth.hash);
     if (
       path.startsWith("resources/") ||
       path.startsWith("operations/") ||

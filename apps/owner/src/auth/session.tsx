@@ -1,5 +1,6 @@
 ﻿import { Vault } from "../vault/Vault";
 import { Resources } from "../resources/resources";
+import { Processing } from "../processing/Processing";
 import { Links } from "../sharing/links";
 import { Settings, Sensitive } from "./security";
 import "./module.css";
@@ -35,6 +36,7 @@ const format = (iso: string) =>
 
 export function SessionApp({ Login, Logo }: Props) {
   const [page, go] = useState("Workspace");
+  const [processingId, setProcessingId] = useState<string>();
   const [expanded, expand] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -280,6 +282,7 @@ export function SessionApp({ Login, Logo }: Props) {
             {[
               "Workspace",
               "Document Vault",
+              "Document Processing",
               "Shared Links",
               "Resources",
               "Security Settings",
@@ -288,6 +291,7 @@ export function SessionApp({ Login, Logo }: Props) {
                 key={label}
                 aria-current={page === label ? "page" : undefined}
                 onClick={() => {
+                  setProcessingId(undefined);
                   go(label);
                   expand(false);
                 }}
@@ -319,7 +323,21 @@ export function SessionApp({ Login, Logo }: Props) {
         </div>
       </header>
       {page === "Document Vault" ? (
-        <Vault csrf={session.csrfToken} refresh={() => void request()} />
+        <Vault
+          csrf={session.csrfToken}
+          refresh={() => void request()}
+          process={(id) => {
+            setProcessingId(id);
+            go("Document Processing");
+          }}
+        />
+      ) : page === "Document Processing" ? (
+        <Processing
+          initial={processingId}
+          csrf={session.csrfToken}
+          refresh={() => void request()}
+          go={go}
+        />
       ) : page === "Resources" ? (
         <Resources csrf={session.csrfToken} refresh={() => void request()} />
       ) : page === "Shared Links" ? (

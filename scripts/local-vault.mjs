@@ -9,6 +9,7 @@ import {
 } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { processingJobs } from "./processing-jobs.mjs";
 import { valid } from "../workers/owner/src/auth/session.ts";
 import { readJson } from "../workers/shared/access.ts";
 import { responseTools } from "../workers/shared/http.ts";
@@ -135,6 +136,15 @@ export function localVault(db, catalog) {
   );
   const docs = new Map(),
     pending = new Map();
+  const processing = processingJobs({
+    db,
+    docs,
+    key,
+    seal,
+    open,
+    binary,
+    digest,
+  });
   const stamp = (d) => d.id + ":" + d.version;
   function register(d) {
     const resource = {
@@ -195,6 +205,7 @@ export function localVault(db, catalog) {
     try {
       // Drop only affected scopes. Other originals on a mixed link remain accessible.
       if (docs.has(d.id)) {
+        if (remove || upload) processing.withdraw(d.id);
         db.prepare(
           "DELETE FROM grant_scopes WHERE generation_id=? AND resource_id=?",
         ).run(catalog.generation, d.id);
@@ -247,7 +258,7 @@ export function localVault(db, catalog) {
       heldCount += u.old ? 0 : 1;
       staging += u.doc.size;
     }
-    return { held, heldCount, staging };
+    return { held, heldCount, staging, derived: processing.usage() };
   }
   setInterval(holds, 60000).unref();
   async function handle(req, path, hash) {
@@ -262,6 +273,7 @@ export function localVault(db, catalog) {
         .get(owner, Date.now(), Date.now(), uid);
     const missing = () => fail(404, "RESOURCE_UNAVAILABLE"),
       conflict = () => fail(409, "STALE_REVISION");
+    if (kind === "processing") return processing.handle(req, path, live);
     if (extra !== undefined) return missing();
     const body =
       method === "POST" || method === "PATCH" ? await readJson(req) : null;

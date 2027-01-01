@@ -1,6 +1,6 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **12/66 accepted** · M-05 in local review
+**1 January 2027** · **20/66 accepted** · M-06 in local review
 
 ## Module approval workflow
 
@@ -35,6 +35,12 @@ Browser review with isolated synthetic data covered desktop and mobile layouts, 
 Open Document Vault after restarting the owner server. Use fictional originals only. Local encrypted files persist under the ignored `.local-vault/` directory. Keep the original vault key and owner UID. Sessions, grants and pending uploads are temporary. Only knowledge examples are seeded.
 
 Check uploads, search, private identity locking, restricted downloads, replacement, revocation and deletion. Validate storage across restarts. Image and text previews are local. Document formats receive basic signature checks only. The local SQLite adapter does not establish D1 feasibility, production isolation, safe file parsing, backup or recovery. These gates remain open.
+
+## M-06 local review
+
+The 26 exported Stitch designs inform the dashboard, selection drawer, progress, results, history, queue and vault integration. Restart the local server, then select Document Processing. Use fictional originals for review. The browser runs PDF.js, English and Telugu Tesseract OCR and Office XML extraction locally. Results and source references are encrypted separately from originals. Replacement and deletion withdraw those results. Review confirms extraction quality only and does not change sharing permissions.
+
+Local limits are one active attempt, ten minutes per attempt, 80 PDF pages, 40 sheets and 10 MB per extraction within the 40 MB derived budget. OCR confidence below 90% prompts review. No automated test files added. Production parser hardening, device limits, full document coverage and live deployment remain unverified.
 
 ## Before development
 
@@ -96,24 +102,24 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-026 | Upload originals | In review | 2027-01-01 | — |
-| FR-027 | Enforce capacity limits | In review | 2027-01-01 | — |
-| FR-028 | Metadata and search | In review | 2027-01-01 | — |
-| FR-029 | Update and replace | In review | 2027-01-01 | — |
-| FR-030 | Download original files | In review | 2027-01-01 | — |
-| FR-031 | Delete and deauthorize | In review | 2027-01-01 | — |
-| FR-032 | Private identity documents | In review | 2027-01-01 | — |
-| FR-033 | Data integrity | In review | 2027-01-01 | — |
+| FR-026 | Upload originals | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-027 | Enforce capacity limits | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-028 | Metadata and search | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-029 | Update and replace | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-030 | Download original files | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-031 | Delete and deauthorize | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-032 | Private identity documents | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-033 | Data integrity | Accepted | 2027-01-01 | 2027-01-01 |
 
 ### M-06 OCR and document processing
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-034 | Extract supported readable content | Pending | — | — |
-| FR-035 | Scanned-document OCR | Pending | — | — |
-| FR-036 | Handle unsafe or unsupported input | Pending | — | — |
-| FR-037 | Preserve original independently | Pending | — | — |
-| FR-038 | Review processing status | Pending | — | — |
+| FR-034 | Extract supported readable content | In review | 2027-01-01 | — |
+| FR-035 | Scanned-document OCR | In review | 2027-01-01 | — |
+| FR-036 | Handle unsafe or unsupported input | In review | 2027-01-01 | — |
+| FR-037 | Preserve original independently | In review | 2027-01-01 | — |
+| FR-038 | Review processing status | In review | 2027-01-01 | — |
 
 ### M-07 Knowledge approval system
 
@@ -233,6 +239,8 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | M-12 | Development approved | FR-062 through FR-066 |
 | 2027-01-01 | M-12 | Accepted after manual review | Local implementation 2b78427 |
 | 2027-01-01 | M-05 | Local review | FR-026 through FR-033, owner acceptance pending |
+| 2027-01-01 | M-05 | Accepted after manual review | Local implementation 77e9cd8 |
+| 2027-01-01 | M-06 | Development approved | FR-034 through FR-038, owner acceptance pending |
 
 ## Environment configuration
 

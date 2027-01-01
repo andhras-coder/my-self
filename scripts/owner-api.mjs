@@ -23,9 +23,22 @@ if (
 const { db, binding } = localControl(process.env.OWNER_FIREBASE_UID);
 const catalog = sampleResources(db);
 const publicDB = localPublic();
+let vault;
+try {
+  vault = localVault(db, catalog);
+} catch (error) {
+  if (error.errcode !== 5) throw error;
+  db.close();
+  console.error(
+    "The local vault is in use. If MySelf is already running, open " +
+      origin.origin +
+      " or stop the existing server with Ctrl+C before restarting.",
+  );
+  process.exit(1);
+}
 const env = {
   RESOURCES: catalog,
-  VAULT: localVault(db, catalog),
+  VAULT: vault,
   CONTROL_DB: binding,
   PUBLIC_DB: publicDB,
   LOCAL_SAMPLES: true,
@@ -67,19 +80,25 @@ function start(origin, app, worker, env) {
         const types = {
           html: "text/html; charset=utf-8",
           js: "text/javascript",
+          mjs: "text/javascript",
+          gz: "application/octet-stream",
           css: "text/css",
           png: "image/png",
           woff2: "font/woff2",
         };
-        if (!/^[a-z0-9_-]+\.(html|js|css|png|woff2)$/i.test(file))
+        if (
+          !/^[a-z0-9_-]+\.(html|js|mjs|css|png|woff2)$/i.test(file) &&
+          !["eng.traineddata.gz", "tel.traineddata.gz"].includes(file)
+        )
           return res.writeHead(404).end();
         const bytes = await readFile(
           new URL("../apps/" + app + "/dist/" + file, import.meta.url),
         ).catch(() => null);
         if (!bytes) return res.writeHead(404).end();
         res.writeHead(200, {
-          "Content-Type": types[file.split(".")[1]],
+          "Content-Type": types[file.split(".").at(-1)],
           "Content-Security-Policy":
+            (app === "owner" ? "script-src 'self' 'wasm-unsafe-eval'; " : "") +
             "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'",
           "Cache-Control": "no-store",
           "Referrer-Policy": "no-referrer",

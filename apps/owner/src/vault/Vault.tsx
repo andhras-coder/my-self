@@ -8,7 +8,7 @@ import {
 } from "../../../shared/resources";
 import "./vault.css";
 
-type Doc = Item & {
+export type Doc = Item & {
   title: string;
   description: string;
   category: string;
@@ -106,10 +106,15 @@ function Preview({ doc, refresh }: { doc: Doc; refresh: () => void }) {
 export function Vault({
   csrf,
   refresh,
+  process,
 }: {
+  process: (id: string) => void;
   csrf: string;
   refresh: () => void;
 }) {
+  const [jobs, setJobs] = useState<import("../processing/Processing").Job[]>(
+    [],
+  );
   const [docs, setDocs] = useState<Doc[]>([]),
     [loading, load] = useState(true),
     [error, fail] = useState(""),
@@ -190,7 +195,9 @@ export function Vault({
     });
     if (r.status === 401) refresh();
     if (r.status === 404 && (path === "documents" || path === "uploads"))
-      throw Error("Vault API missing. Stop the old server with Ctrl+C and run npm run dev:owner again.");
+      throw Error(
+        "Vault API missing. Stop the old server with Ctrl+C and run npm run dev:owner again.",
+      );
     const result = await r.json();
     if (!r.ok)
       throw Error(
@@ -203,6 +210,7 @@ export function Vault({
     fail("");
     try {
       setDocs(await api("documents"));
+      setJobs((await api("processing/jobs").catch(() => null))?.items ?? []);
       turn(0);
     } catch (err) {
       fail(err instanceof Error ? err.message : "Unable to load documents.");
@@ -449,7 +457,13 @@ export function Vault({
                     <b>{d.type.toUpperCase()}</b>
                     <span>{d.title}</span>
                   </button>
-                  <span>{d.category || "Uncategorized"}</span>
+                  <span>
+                    {d.category || "Uncategorized"}
+                    <button onClick={() => process(d.id)}>
+                      {jobs.find((j) => j.document === d.id)?.state ||
+                        "Process Document"}
+                    </button>
+                  </span>
                   <span className="vbadge">{label(d)}</span>
                   <span>{size(d.size)}</span>
                   <span>{new Date(d.updated).toLocaleDateString()}</span>
@@ -533,6 +547,11 @@ export function Vault({
               </p>
             )}
             <Preview doc={doc} refresh={refresh} />
+            <button onClick={() => process(doc.id)}>
+              Document Processing ·{" "}
+              {jobs.find((j) => j.document === doc.id)?.state ||
+                "Not processed"}
+            </button>
             <p>
               {doc.name} · {size(doc.size)} · Version {doc.number}
             </p>

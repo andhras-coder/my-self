@@ -5,7 +5,16 @@
   "dependencies": {
     "@fontsource-variable/commissioner": "^6.0.2",
     "@fontsource-variable/red-hat-display": "^6.0.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/tel": "^1.0.0",
+    "fflate": "^0.8.4",
+    "material-symbols": "^0.51.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
   }
 }
