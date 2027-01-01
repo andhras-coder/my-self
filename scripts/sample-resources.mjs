@@ -1,19 +1,7 @@
-﻿// Local-only synthetic originals. Replace this adapter with the authorized vault in M-05.
+﻿// Keep synthetic knowledge until the knowledge module is ready.
 export function sampleResources(db) {
   const generation = crypto.randomUUID();
   const examples = [
-    [
-      "Resume.txt",
-      "DOCUMENT",
-      "Sample resume — Alex, software developer. Fictional example.",
-      false,
-    ],
-    [
-      "Portfolio.txt",
-      "DOCUMENT",
-      "Sample portfolio — an accessible calendar and a note-taking tool.",
-      false,
-    ],
     [
       "Career highlights",
       "KNOWLEDGE",
@@ -25,12 +13,6 @@ export function sampleResources(db) {
       "KNOWLEDGE",
       "The calendar prototype supports keyboard navigation and offline drafts.",
       false,
-    ],
-    [
-      "Private identity sample.txt",
-      "DOCUMENT",
-      "SYNTHETIC IDENTITY DOCUMENT — No personal information. Owner only.",
-      true,
     ],
   ];
   const now = Date.now();

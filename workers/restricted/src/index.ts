@@ -155,7 +155,7 @@ export default {
       };
       if (path === "auth/session") return json(info);
       const doc = path.match(
-        /^documents\/([\w-]+)\/versions\/([\w-]+)\/chunks\/0$/,
+        /^documents\/([\w-]+)\/versions\/([\w-]+)\/chunks\/(\d+)$/,
       );
       if (!doc && path !== "resources") return unavailable();
       const now = Date.now();
@@ -171,7 +171,7 @@ export default {
         return r ? [r] : [];
       });
       if (!items.length) return unavailable();
-      if (doc) return attachment(items[0], headers);
+      if (doc) return attachment(items[0], headers, Number(doc[3]));
       return json({
         ...info,
         items: items.map((r) => ({

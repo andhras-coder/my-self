@@ -166,10 +166,16 @@ export async function ownerRoutes(req: Request, env: Env) {
     const catalog = env.RESOURCES;
     if (!catalog) return fail(503, "SERVICE_UNAVAILABLE");
     const generation = catalog.generation;
+    if (
+      env.VAULT &&
+      /^(uploads|documents)(\/|$)/.test(path) &&
+      !path.includes("/versions/")
+    )
+      return await env.VAULT.handle(req, path, auth.hash);
     if (path === "resources" && req.method === "GET") {
       const { results } = await db
         .prepare(
-          `SELECT p.* FROM resource_policies p WHERE p.generation_id=? AND lifecycle='ACTIVE' AND parent_document_id IS NULL AND ${authorized} LIMIT 100`,
+          `SELECT p.* FROM resource_policies p WHERE p.generation_id=? AND lifecycle='ACTIVE' AND parent_document_id IS NULL AND ${authorized} LIMIT 200`,
         )
         .bind(generation, ...check())
         .all<Policy>();
@@ -190,7 +196,7 @@ export async function ownerRoutes(req: Request, env: Env) {
       );
     }
     const doc = path.match(
-      /^documents\/([\w-]+)\/versions\/([\w-]+)\/chunks\/0$/,
+      /^documents\/([\w-]+)\/versions\/([\w-]+)\/chunks\/(\d+)$/,
     );
     if (doc && req.method === "GET") {
       const authorizedDocument = async () => {
@@ -206,8 +212,14 @@ export async function ownerRoutes(req: Request, env: Env) {
       const item = await authorizedDocument();
       if (!item) return deny();
       // Nothing is delivered until the owner and version are rechecked after queueing.
-      const response = await prepareDownload(db, item.bytes.length, () =>
-        attachment(item, headers),
+      const index = Number(doc[3]);
+      const size = Math.min(
+        262144,
+        (item.size ?? item.bytes.length) - index * 262144,
+      );
+      if (!(size > 0)) return deny();
+      const response = await prepareDownload(db, size, () =>
+        attachment(item, headers, index),
       );
       return response.ok && !(await authorizedDocument()) ? deny() : response;
     }

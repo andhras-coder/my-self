@@ -1,6 +1,6 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **7/66 accepted** · M-12 in local review
+**1 January 2027** · **12/66 accepted** · M-05 in local review
 
 ## Module approval workflow
 
@@ -27,6 +27,14 @@ FR-062 through FR-066 cover usage visibility, public admission, owner priority, 
 - Provisional app limits are 500 public status requests per UTC day, 10 per client per rolling minute, 4 concurrent status requests and 2 simultaneous AI reservations per budget. Public AI pauses at 90% of its app allowance. Owner priority is best effort. These limits do not verify provider billing or protect against upstream account exhaustion.
 - The workload monitor records preparation of owner download responses, with a 262,144-byte single-chunk limit, two concurrent preparations and a 10-second deadline. It retains safe metadata for up to 30 days with cleanup on access. No document content is staged. OCR, AI and vault upload integrations await their respective modules.
 - Reviewed the desktop and mobile dashboard layout using synthetic data, the mobile public page and local usage output. Verified the paused public response. Live quota, free-plan, provider, workload and authenticated end-to-end checks remain pending. Automated unit and integration tests deferred.
+
+## M-05 local review
+
+Browser review with isolated synthetic data covered desktop and mobile layouts, a two-chunk upload, text preview, verified owner and restricted downloads, metadata edits, replacement, denied visitor access after replacement and deletion. Reopening the local database recovered both chunks. Live Firebase and full capacity checks remain pending. Stitch supplied the 20 screen titles and dimensions without downloadable previews, so visual comparison remains pending.
+
+Open Document Vault after restarting the owner server. Use fictional originals only. Local encrypted files persist under the ignored `.local-vault/` directory. Keep the original vault key and owner UID. Sessions, grants and pending uploads are temporary. Only knowledge examples are seeded.
+
+Check uploads, search, private identity locking, restricted downloads, replacement, revocation and deletion. Validate storage across restarts. Image and text previews are local. Document formats receive basic signature checks only. The local SQLite adapter does not establish D1 feasibility, production isolation, safe file parsing, backup or recovery. These gates remain open.
 
 ## Before development
 
@@ -88,14 +96,14 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-026 | Upload originals | Pending | — | — |
-| FR-027 | Enforce capacity limits | Pending | — | — |
-| FR-028 | Metadata and search | Pending | — | — |
-| FR-029 | Update and replace | Pending | — | — |
-| FR-030 | Download original files | Pending | — | — |
-| FR-031 | Delete and deauthorize | Pending | — | — |
-| FR-032 | Private identity documents | Pending | — | — |
-| FR-033 | Data integrity | Pending | — | — |
+| FR-026 | Upload originals | In review | 2027-01-01 | — |
+| FR-027 | Enforce capacity limits | In review | 2027-01-01 | — |
+| FR-028 | Metadata and search | In review | 2027-01-01 | — |
+| FR-029 | Update and replace | In review | 2027-01-01 | — |
+| FR-030 | Download original files | In review | 2027-01-01 | — |
+| FR-031 | Delete and deauthorize | In review | 2027-01-01 | — |
+| FR-032 | Private identity documents | In review | 2027-01-01 | — |
+| FR-033 | Data integrity | In review | 2027-01-01 | — |
 
 ### M-06 OCR and document processing
 
@@ -159,11 +167,11 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-062 | Free resource status | In review | 2027-01-01 | — |
-| FR-063 | Public abuse limits and owner priority | In review | 2027-01-01 | — |
-| FR-064 | Fail closed on quota exhaustion | In review | 2027-01-01 | — |
-| FR-065 | No paid provisioning | In review | 2027-01-01 | — |
-| FR-066 | Safe workload handling | In review | 2027-01-01 | — |
+| FR-062 | Free resource status | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-063 | Public abuse limits and owner priority | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-064 | Fail closed on quota exhaustion | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-065 | No paid provisioning | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-066 | Safe workload handling | Accepted | 2027-01-01 | 2027-01-01 |
 
 ## Feasibility gates
 
@@ -223,6 +231,8 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | M-01 | Module development approved | FR-003 through FR-007 |
 | 2027-01-01 | M-01 | Accepted after manual review | Local implementation f8094de. Vault and live-provider verification remain open. |
 | 2027-01-01 | M-12 | Development approved | FR-062 through FR-066 |
+| 2027-01-01 | M-12 | Accepted after manual review | Local implementation 2b78427 |
+| 2027-01-01 | M-05 | Local review | FR-026 through FR-033, owner acceptance pending |
 
 ## Environment configuration
 

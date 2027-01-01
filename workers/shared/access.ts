@@ -4,6 +4,9 @@
   name: string;
   kind: "DOCUMENT" | "KNOWLEDGE";
   bytes: Uint8Array;
+  size?: number;
+  sha256?: string;
+  chunk?: (index: number) => Uint8Array;
   revision: number;
 };
 export interface GrantEnv {
@@ -27,7 +30,8 @@ export function describe(r: Resource) {
     revision: r.revision,
     name: r.name,
     kind: r.kind,
-    size: r.bytes.length,
+    size: r.size ?? r.bytes.length,
+    sha256: r.sha256,
   };
 }
 export function match(
@@ -98,14 +102,16 @@ export async function limit(db: D1Database, key: ArrayBuffer, max: number) {
     .bind(key, start, start + 3600000, max)
     .first();
 }
-export function attachment(r: Resource, headers: Headers) {
+export function attachment(r: Resource, headers: Headers, index = 0) {
+  const bytes = r.chunk ? r.chunk(index) : r.bytes;
+  if (!r.chunk && index !== 0) return new Response(null, { status: 404 });
   headers.set("Content-Type", "application/octet-stream");
   headers.set(
     "Content-Disposition",
     "attachment; filename*=UTF-8''" + encodeURIComponent(r.name),
   );
-  headers.set("Content-Length", String(r.bytes.length));
-  return new Response(new Uint8Array(r.bytes), { headers });
+  headers.set("Content-Length", String(bytes.length));
+  return new Response(new Uint8Array(bytes), { headers });
 }
 
 export type Policy = {

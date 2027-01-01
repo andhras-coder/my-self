@@ -60,12 +60,12 @@ export function Sensitive({ refresh }: { refresh: () => void }) {
             <div>
               <span className="pill">Private · Owner only</span>
               <h2>{r.name}</h2>
-              <p>Original · {r.size} bytes · Development sample</p>
+              <p>Original · {r.size} bytes</p>
             </div>
             <Download item={r} role="owner" onDenied={refresh} />
           </div>
           <div className="notice">
-            This private identity document cannot be shared with visitors.
+            This private document cannot be shared with visitors.
           </div>
         </article>
       ))}

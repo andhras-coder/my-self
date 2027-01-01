@@ -487,7 +487,7 @@ export function Resources({
               </div>
               <small>
                 {data.sample
-                  ? "Local development · Sample originals and in-memory counters. "
+                  ? "Local development · Encrypted local originals and temporary counters. "
                   : ""}
                 Cloud provider totals are separate from these figures.
               </small>

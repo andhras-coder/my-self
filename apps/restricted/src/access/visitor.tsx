@@ -180,7 +180,7 @@ function Visitor() {
               </article>
             ))}
             <div className="row">
-              <small>Temporary shared view · Development samples</small>
+              <small>Temporary shared view</small>
               <button onClick={close}>Close access</button>
             </div>
           </>

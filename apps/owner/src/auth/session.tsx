@@ -1,4 +1,5 @@
-﻿import { Resources } from "../resources/resources";
+﻿import { Vault } from "../vault/Vault";
+import { Resources } from "../resources/resources";
 import { Links } from "../sharing/links";
 import { Settings, Sensitive } from "./security";
 import "./module.css";
@@ -278,6 +279,7 @@ export function SessionApp({ Login, Logo }: Props) {
           >
             {[
               "Workspace",
+              "Document Vault",
               "Shared Links",
               "Resources",
               "Security Settings",
@@ -316,7 +318,9 @@ export function SessionApp({ Login, Logo }: Props) {
           </details>
         </div>
       </header>
-      {page === "Resources" ? (
+      {page === "Document Vault" ? (
+        <Vault csrf={session.csrfToken} refresh={() => void request()} />
+      ) : page === "Resources" ? (
         <Resources csrf={session.csrfToken} refresh={() => void request()} />
       ) : page === "Shared Links" ? (
         <Links csrf={session.csrfToken} refresh={() => void request()} />

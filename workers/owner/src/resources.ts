@@ -36,6 +36,7 @@ async function storage(env: Env) {
         derived: null,
         generated: null,
         staging: null,
+        ...env.VAULT?.holds(),
         physical: null,
         observed: null,
       }

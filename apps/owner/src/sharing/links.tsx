@@ -222,8 +222,8 @@ export function Links({
           <article>
             <h2>Resource selection · {picked.length} selected</h2>
             <p>
-              Development samples only. Each selection grants the permission
-              shown.
+              Only restricted items can be shared. Each selection grants the
+              permission shown.
             </p>
             <input
               aria-label="Search resources"

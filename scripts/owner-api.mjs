@@ -1,4 +1,5 @@
-﻿import publicWorker from "../workers/public/src/index.ts";
+﻿import { localVault } from "./local-vault.mjs";
+import publicWorker from "../workers/public/src/index.ts";
 import restricted from "../workers/restricted/src/index.ts";
 import { sampleResources } from "./sample-resources.mjs";
 import { readFile } from "node:fs/promises";
@@ -24,6 +25,7 @@ const catalog = sampleResources(db);
 const publicDB = localPublic();
 const env = {
   RESOURCES: catalog,
+  VAULT: localVault(db, catalog),
   CONTROL_DB: binding,
   PUBLIC_DB: publicDB,
   LOCAL_SAMPLES: true,
@@ -78,7 +80,7 @@ function start(origin, app, worker, env) {
         res.writeHead(200, {
           "Content-Type": types[file.split(".")[1]],
           "Content-Security-Policy":
-            "default-src 'self'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'",
+            "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'",
           "Cache-Control": "no-store",
           "Referrer-Policy": "no-referrer",
           "X-Content-Type-Options": "nosniff",
@@ -95,6 +97,8 @@ function start(origin, app, worker, env) {
         "x-csrf-token",
         "idempotency-key",
         "x-before-grant",
+        "if-match",
+        "x-chunk-sha256",
         "sec-fetch-site",
       ]) {
         if (req.headers[name]) headers.set(name, req.headers[name]);
@@ -102,7 +106,9 @@ function start(origin, app, worker, env) {
       const request = new Request(origin.origin + req.url, {
         method: req.method,
         headers,
-        ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
+        ...(["POST", "PATCH", "PUT"].includes(req.method)
+          ? { body: req, duplex: "half" }
+          : {}),
       });
       const result = await worker.fetch(request, env);
       res.writeHead(result.status, Object.fromEntries(result.headers));
@@ -130,7 +136,7 @@ function start(origin, app, worker, env) {
             app +
             " app listening on " +
             origin.origin +
-            " (in-memory development data)",
+            " (local vault, temporary sessions)",
         );
       },
     );
@@ -154,7 +160,9 @@ start(visitor, "restricted", restricted, {
   CONTROL_DB: binding,
   RESOURCES: {
     generation: catalog.generation,
-    items: catalog.items.filter((r) => !r.locked),
+    get items() {
+      return catalog.items.filter((r) => !r.locked);
+    },
   },
   RESTRICTED_ORIGIN: visitor.origin,
   RESTRICTED_SESSION_HMAC_SECRET: env.RESTRICTED_SESSION_HMAC_SECRET,
