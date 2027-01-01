@@ -1,5 +1,7 @@
 ﻿import type { GrantEnv } from "../../../shared/access.ts";
 export interface Env extends GrantEnv {
+  PUBLIC_DB?: D1Database;
+  LOCAL_SAMPLES?: boolean;
   GRANT_LABEL_KEY: string;
   CONTROL_DB: D1Database;
   OWNER_ORIGIN: string;

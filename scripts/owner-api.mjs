@@ -1,8 +1,9 @@
-﻿import restricted from "../workers/restricted/src/index.ts";
+﻿import publicWorker from "../workers/public/src/index.ts";
+import restricted from "../workers/restricted/src/index.ts";
 import { sampleResources } from "./sample-resources.mjs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { localControl } from "./local-control.mjs";
+import { localControl, localPublic } from "./local-control.mjs";
 import worker from "../workers/owner/src/index.ts";
 
 const origin = new URL(process.env.OWNER_ORIGIN);
@@ -20,7 +21,13 @@ if (
 
 const { db, binding } = localControl(process.env.OWNER_FIREBASE_UID);
 const catalog = sampleResources(db);
-const env = { RESOURCES: catalog, CONTROL_DB: binding };
+const publicDB = localPublic();
+const env = {
+  RESOURCES: catalog,
+  CONTROL_DB: binding,
+  PUBLIC_DB: publicDB,
+  LOCAL_SAMPLES: true,
+};
 for (const name of [
   "OWNER_ORIGIN",
   "RESTRICTED_ORIGIN",
@@ -114,16 +121,34 @@ function start(origin, app, worker, env) {
       );
       process.exit(1);
     })
-    .listen(Number(origin.port), "127.0.0.1", () => {
-      console.log(
-        "Local " +
-          app +
-          " app listening on " +
-          origin.origin +
-          " (in-memory development data)",
-      );
-    });
+    .listen(
+      Number(origin.port),
+      app === "public" ? "127.0.0.2" : "127.0.0.1",
+      () => {
+        console.log(
+          "Local " +
+            app +
+            " app listening on " +
+            origin.origin +
+            " (in-memory development data)",
+        );
+      },
+    );
 }
+const publicOrigin = new URL(
+  process.env.PUBLIC_ORIGIN || "http://127.0.0.2:5175",
+);
+if (
+  publicOrigin.hostname !== "127.0.0.2" ||
+  publicOrigin.protocol !== "http:" ||
+  !publicOrigin.port
+)
+  throw Error("Use an isolated local public origin on 127.0.0.2");
+start(publicOrigin, "public", publicWorker, {
+  PUBLIC_DB: publicDB,
+  PUBLIC_ORIGIN: publicOrigin.origin,
+  PUBLIC_RATE_LIMIT_HMAC_SECRET: process.env.PUBLIC_RATE_LIMIT_HMAC_SECRET,
+});
 start(origin, "owner", worker, env);
 start(visitor, "restricted", restricted, {
   CONTROL_DB: binding,

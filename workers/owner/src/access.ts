@@ -1,4 +1,5 @@
-﻿import { ownerAccess, valid, clearCookie } from "./auth/session.ts";
+﻿import { resources, prepareDownload } from "./resources.ts";
+import { ownerAccess, valid, clearCookie } from "./auth/session.ts";
 import { verifyPassword, updatePassword } from "./auth/firebase.ts";
 import { digest, responseTools, type Env } from "./auth/shared.ts";
 import {
@@ -86,6 +87,22 @@ export async function ownerRoutes(req: Request, env: Env) {
         .first())
     )
       return fail(401, "AUTH_REQUIRED");
+    if (
+      path.startsWith("resources/") ||
+      path.startsWith("operations/") ||
+      path.startsWith("processing/jobs")
+    ) {
+      return await resources(
+        req,
+        path,
+        env,
+        async () =>
+          !!(await db
+            .prepare(`SELECT 1 FROM owner_sessions WHERE ${valid}`)
+            .bind(...check())
+            .first()),
+      );
+    }
     if (path === "auth/password/change" && req.method === "POST") {
       const body = await readJson(req);
       if (
@@ -176,15 +193,23 @@ export async function ownerRoutes(req: Request, env: Env) {
       /^documents\/([\w-]+)\/versions\/([\w-]+)\/chunks\/0$/,
     );
     if (doc && req.method === "GET") {
-      const row = await db
-        .prepare(
-          `SELECT * FROM resource_policies WHERE generation_id=? AND resource_id=? AND current_version_id=?
+      const authorizedDocument = async () => {
+        const row = await db
+          .prepare(
+            `SELECT * FROM resource_policies WHERE generation_id=? AND resource_id=? AND current_version_id=?
  AND lifecycle='ACTIVE' AND resource_kind='DOCUMENT' AND ${authorized}`,
-        )
-        .bind(generation, doc[1], doc[2], ...check())
-        .first<Policy>();
-      const r = row && match(env, row);
-      return r ? attachment(r, headers) : deny();
+          )
+          .bind(generation, doc[1], doc[2], ...check())
+          .first<Policy>();
+        return row && match(env, row);
+      };
+      const item = await authorizedDocument();
+      if (!item) return deny();
+      // Nothing is delivered until the owner and version are rechecked after queueing.
+      const response = await prepareDownload(db, item.bytes.length, () =>
+        attachment(item, headers),
+      );
+      return response.ok && !(await authorizedDocument()) ? deny() : response;
     }
     const grant = path.match(/^grants(?:\/([\w-]+))?$/);
     if (!grant) return deny();

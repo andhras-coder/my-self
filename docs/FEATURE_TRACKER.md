@@ -1,6 +1,6 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **2/66 accepted** · M-01 in local review
+**1 January 2027** · **7/66 accepted** · M-12 in local review
 
 ## Module approval workflow
 
@@ -15,6 +15,18 @@ FR-003 through FR-007 cover owner authorization, scoped grants, immediate withdr
 - **API decisions** — Local grants use one-time fragment links, versioned permissions, 30-minute visitor sessions and a seven-day maximum link lifetime. The local revoke endpoint completes synchronously with 204. The future operation API specifies 202. Only standalone knowledge and single-chunk sample files are currently supported.
 - **Review pending** — End-to-end sharing, revocation and downloads with the real vault, live Firebase password changes, administrator recovery approval and production isolation. Password updates affect the real Firebase account. No automated tests added or run in this module pass.
 - **Local settings** — RESTRICTED_ORIGIN, RESTRICTED_SESSION_HMAC_SECRET, RESTRICTED_CSRF_SECRET, SHARE_TOKEN_HMAC_SECRET and GRANT_LABEL_KEY. Use independent random secret values.
+
+## M-12 development record
+
+FR-062 through FR-066 cover usage visibility, public admission, owner priority, zero-cost safeguards and workload limits. Use the M-01 local catalog and separate public database. FG-03, FG-06 and FG-07 need real provider and capacity evidence before release. Check local builds and screens manually. Defer new unit and integration tests.
+
+### Local review of M-12
+
+- Run `npm run dev:owner` and open Resources in the owner workspace. The public availability page is at `http://127.0.0.2:5175`. Keep `PUBLIC_RATE_LIMIT_HMAC_SECRET` in the ignored local environment file.
+- The local public ledger is isolated and in memory. It starts paused. An owner can manually pause, but resume requires verified model readiness, free capacity and a current trusted observation. There is no provider adapter or paid fallback. Restarting the server clears local counters, workloads and manual changes.
+- Provisional app limits are 500 public status requests per UTC day, 10 per client per rolling minute, 4 concurrent status requests and 2 simultaneous AI reservations per budget. Public AI pauses at 90% of its app allowance. Owner priority is best effort. These limits do not verify provider billing or protect against upstream account exhaustion.
+- The workload monitor records preparation of owner download responses, with a 262,144-byte single-chunk limit, two concurrent preparations and a 10-second deadline. It retains safe metadata for up to 30 days with cleanup on access. No document content is staged. OCR, AI and vault upload integrations await their respective modules.
+- Reviewed the desktop and mobile dashboard layout using synthetic data, the mobile public page and local usage output. Verified the paused public response. Live quota, free-plan, provider, workload and authenticated end-to-end checks remain pending. Automated unit and integration tests deferred.
 
 ## Before development
 
@@ -33,11 +45,11 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 |---|---|---|---|---|
 | FR-001 | Single-owner password authentication | Accepted | 2027-01-01 | 2027-01-01 |
 | FR-002 | Secure session lifecycle | Accepted | 2027-01-01 | 2027-01-01 |
-| FR-003 | Server-enforced role and resource checks | In review | 2027-01-01 | — |
-| FR-004 | Expiring, scoped sharing links | In review | 2027-01-01 | — |
-| FR-005 | Revoke shared access | In review | 2027-01-01 | — |
-| FR-006 | Owner-only sensitive download | In review | 2027-01-01 | — |
-| FR-007 | Secure credential lifecycle | In review | 2027-01-01 | — |
+| FR-003 | Server-enforced role and resource checks | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-004 | Expiring, scoped sharing links | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-005 | Revoke shared access | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-006 | Owner-only sensitive download | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-007 | Secure credential lifecycle | Accepted | 2027-01-01 | 2027-01-01 |
 
 ### M-02 Public AI chat
 
@@ -147,11 +159,11 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-062 | Free resource status | Pending | — | — |
-| FR-063 | Public abuse limits and owner priority | Pending | — | — |
-| FR-064 | Fail closed on quota exhaustion | Pending | — | — |
-| FR-065 | No paid provisioning | Pending | — | — |
-| FR-066 | Safe workload handling | Pending | — | — |
+| FR-062 | Free resource status | In review | 2027-01-01 | — |
+| FR-063 | Public abuse limits and owner priority | In review | 2027-01-01 | — |
+| FR-064 | Fail closed on quota exhaustion | In review | 2027-01-01 | — |
+| FR-065 | No paid provisioning | In review | 2027-01-01 | — |
+| FR-066 | Safe workload handling | In review | 2027-01-01 | — |
 
 ## Feasibility gates
 
@@ -209,6 +221,8 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | FR-002 | Start approved | Secure session lifecycle |
 | 2027-01-01 | FR-002 | Accepted | Commit 1b2a3d2 |
 | 2027-01-01 | M-01 | Module development approved | FR-003 through FR-007 |
+| 2027-01-01 | M-01 | Accepted after manual review | Local implementation f8094de. Vault and live-provider verification remain open. |
+| 2027-01-01 | M-12 | Development approved | FR-062 through FR-066 |
 
 ## Environment configuration
 

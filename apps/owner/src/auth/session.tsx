@@ -1,4 +1,5 @@
-﻿import { Links } from "../sharing/links";
+﻿import { Resources } from "../resources/resources";
+import { Links } from "../sharing/links";
 import { Settings, Sensitive } from "./security";
 import "./module.css";
 import {
@@ -275,7 +276,12 @@ export function SessionApp({ Login, Logo }: Props) {
             aria-label="Owner navigation"
             className={expanded ? "expanded" : ""}
           >
-            {["Workspace", "Shared Links", "Security Settings"].map((label) => (
+            {[
+              "Workspace",
+              "Shared Links",
+              "Resources",
+              "Security Settings",
+            ].map((label) => (
               <button
                 key={label}
                 aria-current={page === label ? "page" : undefined}
@@ -310,7 +316,9 @@ export function SessionApp({ Login, Logo }: Props) {
           </details>
         </div>
       </header>
-      {page === "Shared Links" ? (
+      {page === "Resources" ? (
+        <Resources csrf={session.csrfToken} refresh={() => void request()} />
+      ) : page === "Shared Links" ? (
         <Links csrf={session.csrfToken} refresh={() => void request()} />
       ) : page === "Security Settings" ? (
         <Settings

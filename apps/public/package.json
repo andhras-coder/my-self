@@ -1,5 +1,11 @@
 {
   "name": "@myself-ai/web-public",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/commissioner": "^6.0.2",
+    "@fontsource-variable/red-hat-display": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
 }

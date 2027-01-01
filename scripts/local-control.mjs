@@ -23,13 +23,38 @@ export function localControl(uid) {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(
+      new URL(
+        "../database/migrations/control/0003_resources.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const now = Date.now();
   db.prepare("INSERT INTO owner_accounts VALUES ('owner', ?, 1, 1, ?, ?)").run(
     uid,
     now,
     now,
   );
-  const binding = {
+  return { db, binding: adapter(db) };
+}
+export function localPublic() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(
+    readFileSync(
+      new URL(
+        "../database/migrations/public/0001_resources.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  return adapter(db);
+}
+function adapter(db) {
+  return {
     async batch(statements) {
       db.exec("BEGIN IMMEDIATE");
       try {
@@ -44,18 +69,20 @@ export function localControl(uid) {
     prepare(sql) {
       const statement = db.prepare(sql);
       return {
+        first: async () => statement.get() ?? null,
+        all: async () => ({ results: statement.all() }),
+        run: () => statement.run(),
         bind(...values) {
           const args = values.map((v) =>
             v instanceof ArrayBuffer ? new Uint8Array(v) : v,
           );
           return {
             run: () => statement.run(...args),
-            all: () => ({ results: statement.all(...args) }),
-            first: () => statement.get(...args) ?? null,
+            all: async () => ({ results: statement.all(...args) }),
+            first: async () => statement.get(...args) ?? null,
           };
         },
       };
     },
   };
-  return { db, binding };
 }
