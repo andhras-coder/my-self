@@ -6,7 +6,7 @@ const keys = createRemoteJWKSet(
   ),
 );
 
-export async function authenticate(
+export async function verifyPassword(
   email: string,
   password: string,
   project: string,
@@ -58,5 +58,31 @@ export async function authenticate(
     payload.sub !== data.localId
   )
     return null;
-  return payload.sub;
+  return { uid: payload.sub, idToken: data.idToken };
+}
+
+export async function authenticate(...args: Parameters<typeof verifyPassword>) {
+  return (await verifyPassword(...args))?.uid ?? null;
+}
+
+export async function updatePassword(
+  idToken: string,
+  password: string,
+  key: string,
+  uid: string,
+) {
+  const result = await fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:update?key=" +
+      encodeURIComponent(key),
+    {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken, password, returnSecureToken: false }),
+    },
+  );
+  if (!result.ok) return false;
+  const data = (await result.json()) as { localId?: string };
+  return data.localId === uid;
 }

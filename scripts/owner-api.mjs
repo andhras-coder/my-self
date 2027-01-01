@@ -1,4 +1,6 @@
-﻿import { readFile } from "node:fs/promises";
+﻿import restricted from "../workers/restricted/src/index.ts";
+import { sampleResources } from "./sample-resources.mjs";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { localControl } from "./local-control.mjs";
 import worker from "../workers/owner/src/index.ts";
@@ -16,11 +18,16 @@ if (
   );
 }
 
-const env = {
-  CONTROL_DB: localControl(process.env.OWNER_FIREBASE_UID).binding,
-};
+const { db, binding } = localControl(process.env.OWNER_FIREBASE_UID);
+const catalog = sampleResources(db);
+const env = { RESOURCES: catalog, CONTROL_DB: binding };
 for (const name of [
   "OWNER_ORIGIN",
+  "RESTRICTED_ORIGIN",
+  "RESTRICTED_CSRF_SECRET",
+  "RESTRICTED_SESSION_HMAC_SECRET",
+  "SHARE_TOKEN_HMAC_SECRET",
+  "GRANT_LABEL_KEY",
   "OWNER_FIREBASE_UID",
   "FIREBASE_PROJECT_ID",
   "FIREBASE_API_KEY",
@@ -31,61 +38,101 @@ for (const name of [
   env[name] = process.env[name];
 }
 
-createServer(async (req, res) => {
-  try {
-    if (req.headers.host !== origin.host) return res.writeHead(403).end();
-    if (req.method === "GET" && !req.url.startsWith("/api/")) {
-      const file = req.url === "/" ? "index.html" : req.url.slice(1);
-      const types = {
-        html: "text/html; charset=utf-8",
-        js: "text/javascript",
-        css: "text/css",
-        png: "image/png",
-        woff2: "font/woff2",
-      };
-      if (!/^[a-z0-9_-]+\.(html|js|css|png|woff2)$/i.test(file))
-        return res.writeHead(404).end();
-      const bytes = await readFile(
-        new URL("../apps/owner/dist/" + file, import.meta.url),
-      ).catch(() => null);
-      if (!bytes) return res.writeHead(404).end();
-      res.writeHead(200, {
-        "Content-Type": types[file.split(".")[1]],
-        "Content-Security-Policy":
-          "default-src 'self'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'",
-        "Cache-Control": "no-store",
-        "Referrer-Policy": "no-referrer",
-        "X-Content-Type-Options": "nosniff",
-      });
-      return res.end(bytes);
-    }
-    if (!req.url.startsWith("/api/v1/owner/auth/"))
-      return res.writeHead(404).end();
-    const headers = new Headers();
-    for (const name of [
-      "content-type",
-      "origin",
-      "cookie",
-      "x-csrf-token",
-      "sec-fetch-site",
-    ]) {
-      if (req.headers[name]) headers.set(name, req.headers[name]);
-    }
-    const request = new Request(origin.origin + req.url, {
-      method: req.method,
-      headers,
-      ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
-    });
-    const result = await worker.fetch(request, env);
-    res.writeHead(result.status, Object.fromEntries(result.headers));
-    res.end(Buffer.from(await result.arrayBuffer()));
-  } catch {
-    res.writeHead(400).end();
-  }
-}).listen(Number(origin.port), "127.0.0.1", () => {
-  console.log(
-    "Local owner API listening on " +
-      origin.origin +
-      " (Firebase sign-in, ephemeral sessions)",
+const visitor = new URL(env.RESTRICTED_ORIGIN);
+if (
+  visitor.protocol !== "http:" ||
+  visitor.hostname !== "127.0.0.1" ||
+  !visitor.port ||
+  visitor.origin !== env.RESTRICTED_ORIGIN ||
+  visitor.port === origin.port
+)
+  throw Error(
+    "Set RESTRICTED_ORIGIN to http://127.0.0.1:5174 on a separate port",
   );
+function start(origin, app, worker, env) {
+  createServer(async (req, res) => {
+    try {
+      if (req.headers.host !== origin.host) return res.writeHead(403).end();
+      if (req.method === "GET" && !req.url.startsWith("/api/")) {
+        const file = req.url === "/" ? "index.html" : req.url.slice(1);
+        const types = {
+          html: "text/html; charset=utf-8",
+          js: "text/javascript",
+          css: "text/css",
+          png: "image/png",
+          woff2: "font/woff2",
+        };
+        if (!/^[a-z0-9_-]+\.(html|js|css|png|woff2)$/i.test(file))
+          return res.writeHead(404).end();
+        const bytes = await readFile(
+          new URL("../apps/" + app + "/dist/" + file, import.meta.url),
+        ).catch(() => null);
+        if (!bytes) return res.writeHead(404).end();
+        res.writeHead(200, {
+          "Content-Type": types[file.split(".")[1]],
+          "Content-Security-Policy":
+            "default-src 'self'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'",
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+        });
+        return res.end(bytes);
+      }
+      if (!req.url.startsWith("/api/v1/" + app + "/"))
+        return res.writeHead(404).end();
+      const headers = new Headers();
+      for (const name of [
+        "content-type",
+        "origin",
+        "cookie",
+        "x-csrf-token",
+        "idempotency-key",
+        "x-before-grant",
+        "sec-fetch-site",
+      ]) {
+        if (req.headers[name]) headers.set(name, req.headers[name]);
+      }
+      const request = new Request(origin.origin + req.url, {
+        method: req.method,
+        headers,
+        ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
+      });
+      const result = await worker.fetch(request, env);
+      res.writeHead(result.status, Object.fromEntries(result.headers));
+      res.end(Buffer.from(await result.arrayBuffer()));
+    } catch {
+      res.writeHead(400).end();
+    }
+  })
+    .on("error", (err) => {
+      console.error(
+        err.code === "EADDRINUSE"
+          ? "Port " +
+              origin.port +
+              " is in use. Stop the earlier server with Ctrl+C and restart npm run dev:owner."
+          : err.message,
+      );
+      process.exit(1);
+    })
+    .listen(Number(origin.port), "127.0.0.1", () => {
+      console.log(
+        "Local " +
+          app +
+          " app listening on " +
+          origin.origin +
+          " (in-memory development data)",
+      );
+    });
+}
+start(origin, "owner", worker, env);
+start(visitor, "restricted", restricted, {
+  CONTROL_DB: binding,
+  RESOURCES: {
+    generation: catalog.generation,
+    items: catalog.items.filter((r) => !r.locked),
+  },
+  RESTRICTED_ORIGIN: visitor.origin,
+  RESTRICTED_SESSION_HMAC_SECRET: env.RESTRICTED_SESSION_HMAC_SECRET,
+  RESTRICTED_CSRF_SECRET: env.RESTRICTED_CSRF_SECRET,
+  SHARE_TOKEN_HMAC_SECRET: env.SHARE_TOKEN_HMAC_SECRET,
 });

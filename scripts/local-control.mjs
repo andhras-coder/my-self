@@ -14,6 +14,15 @@ export function localControl(uid) {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(
+      new URL(
+        "../database/migrations/control/0002_access.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const now = Date.now();
   db.prepare("INSERT INTO owner_accounts VALUES ('owner', ?, 1, 1, ?, ?)").run(
     uid,
@@ -21,6 +30,17 @@ export function localControl(uid) {
     now,
   );
   const binding = {
+    async batch(statements) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const results = statements.map((s) => s.run());
+        db.exec("COMMIT");
+        return results;
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
     prepare(sql) {
       const statement = db.prepare(sql);
       return {
@@ -30,6 +50,7 @@ export function localControl(uid) {
           );
           return {
             run: () => statement.run(...args),
+            all: () => ({ results: statement.all(...args) }),
             first: () => statement.get(...args) ?? null,
           };
         },

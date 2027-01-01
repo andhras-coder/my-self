@@ -1,16 +1,20 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **1/66 accepted** · FR-002 in review
+**1 January 2027** · **2/66 accepted** · M-01 in local review
 
-The owner accepted **FR-001, single-owner password authentication**. Its scope covers valid and invalid login and prevention of additional owner registration. Session lifecycle is tracked separately under FR-002.
+## Module approval workflow
 
-## How to approve one feature
+The owner approves development by module. Track acceptance separately for each requirement. Record dependencies and manual verification before review. New unit and integration tests are deferred at the owner's request. Deployment and subsequent modules require separate approval.
 
-1. Select one FR ID. Before coding, record its scope, dependencies, applicable feasibility gates and planned acceptance, privacy, security and cost checks in the work record below. Resolve prerequisites or mark it blocked.
-2. Wait for explicit owner approval, for example “Approve development of FR-001 only.” Record the date and decision. Only one feature may be approved or underway at a time.
-3. Move that row from Pending to Approved, then In progress. Use synthetic data. Pause for approval if the scope changes or another feature is needed.
-4. Record test results and evidence, then mark the row In review. The owner can request changes or accept that feature. Only acceptance counts toward progress.
-5. Update the totals and decision log. Stop until the owner explicitly approves another ID. Acceptance does not authorize deployment.
+## M-01 development record
+
+FR-003 through FR-007 cover owner authorization, scoped grants, immediate withdrawal, owner-only downloads and credential changes. Use local synthetic resources until M-05 provides vault storage. Restricted Q&A depends on M-03 and M-04. Verify isolation, expiry, credential handling and cost limits before release. FG-05, FG-07 and FG-10 remain open.
+
+- **Design** — Retrieved 30 Stitch screens. Active owner sessions authorize sensitive downloads without a second password. New passwords must contain at least 15 characters.
+- **Local scope** — Run npm run dev:owner. The owner app uses localhost:5173. The separate restricted app uses 127.0.0.1:5174. Synthetic originals and knowledge, grants and sessions use in-memory development storage. Links work on this computer only and stop working after a server restart.
+- **API decisions** — Local grants use one-time fragment links, versioned permissions, 30-minute visitor sessions and a seven-day maximum link lifetime. The local revoke endpoint completes synchronously with 204. The future operation API specifies 202. Only standalone knowledge and single-chunk sample files are currently supported.
+- **Review pending** — End-to-end sharing, revocation and downloads with the real vault, live Firebase password changes, administrator recovery approval and production isolation. Password updates affect the real Firebase account. No automated tests added or run in this module pass.
+- **Local settings** — RESTRICTED_ORIGIN, RESTRICTED_SESSION_HMAC_SECRET, RESTRICTED_CSRF_SECRET, SHARE_TOKEN_HMAC_SECRET and GRANT_LABEL_KEY. Use independent random secret values.
 
 ## Before development
 
@@ -28,12 +32,12 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
 | FR-001 | Single-owner password authentication | Accepted | 2027-01-01 | 2027-01-01 |
-| FR-002 | Secure session lifecycle | In review | 2027-01-01 | — |
-| FR-003 | Server-enforced role and resource checks | Pending | — | — |
-| FR-004 | Expiring, scoped sharing links | Pending | — | — |
-| FR-005 | Revoke shared access | Pending | — | — |
-| FR-006 | Owner-only sensitive download | Pending | — | — |
-| FR-007 | Secure credential lifecycle | Pending | — | — |
+| FR-002 | Secure session lifecycle | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-003 | Server-enforced role and resource checks | In review | 2027-01-01 | — |
+| FR-004 | Expiring, scoped sharing links | In review | 2027-01-01 | — |
+| FR-005 | Revoke shared access | In review | 2027-01-01 | — |
+| FR-006 | Owner-only sensitive download | In review | 2027-01-01 | — |
+| FR-007 | Secure credential lifecycle | In review | 2027-01-01 | — |
 
 ### M-02 Public AI chat
 
@@ -193,7 +197,7 @@ Copy this block for each proposed feature and retain previous records.
 
 - **Design** — Retrieved all 12 desktop and mobile FR-002 designs from Stitch. Used the generic Owner label and omitted unsupported encryption claims.
 - **API addition** — POST /api/v1/owner/auth/session/activity records interaction or an explicit request to stay signed in. Requires session cookie, same origin and CSRF token. Status reads never extend the idle timeout.
-- **Evidence** — 12 synthetic integration tests across FR-001 and FR-002, including an in-flight login during global revocation. Browser checks use the Worker with synthetic authentication and SQLite. Manual owner acceptance pending. Local sessions survive browser refresh and end on server restart. No production deployment.
+- **Evidence** — 12 synthetic integration tests across FR-001 and FR-002, including an in-flight login during global revocation. Browser checks use the Worker with synthetic authentication and SQLite. Owner accepted after manual review. Local sessions survive browser refresh and end on server restart. No production deployment.
 
 ## Decision log
 
@@ -203,6 +207,8 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | FR-001 | Start requested | Owner login only, prerequisites pending |
 | 2027-01-01 | FR-001 | Accepted after manual testing | Owner login, commit `da49fdb` |
 | 2027-01-01 | FR-002 | Start approved | Secure session lifecycle |
+| 2027-01-01 | FR-002 | Accepted | Commit 1b2a3d2 |
+| 2027-01-01 | M-01 | Module development approved | FR-003 through FR-007 |
 
 ## Environment configuration
 

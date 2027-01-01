@@ -1,10 +1,16 @@
 ﻿import { build } from "esbuild";
 import { copyFile } from "node:fs/promises";
-await build({
-  entryPoints: ["apps/owner/src/auth/login.tsx"],
-  bundle: true,
-  minify: true,
-  outdir: "apps/owner/dist",
-  loader: { ".woff2": "file", ".png": "file" },
-});
-await copyFile("apps/owner/index.html", "apps/owner/dist/index.html");
+for (const app of ["owner", "restricted"]) {
+  const entry = app === "owner" ? "auth/login" : "access/visitor";
+  await build({
+    entryPoints: ["apps/" + app + "/src/" + entry + ".tsx"],
+    bundle: true,
+    minify: true,
+    outdir: "apps/" + app + "/dist",
+    loader: { ".woff2": "file", ".png": "file" },
+  });
+  await copyFile(
+    "apps/" + app + "/index.html",
+    "apps/" + app + "/dist/index.html",
+  );
+}

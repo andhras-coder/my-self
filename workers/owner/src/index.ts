@@ -1,4 +1,5 @@
-﻿import { authenticate } from "./auth/firebase.ts";
+﻿import { ownerRoutes } from "./access.ts";
+import { authenticate } from "./auth/firebase.ts";
 
 import { type Env, digest, responseTools } from "./auth/shared.ts";
 export async function login(req: Request, env: Env, verify = authenticate) {
@@ -165,6 +166,10 @@ export default {
   fetch(req: Request, env: Env) {
     return new URL(req.url).pathname === "/api/v1/owner/auth/login"
       ? login(req, env)
-      : handleSession(req, env);
+      : /^\/api\/v1\/owner\/auth\/(session|session\/activity|logout|sessions\/revoke-all)$/.test(
+            new URL(req.url).pathname,
+          )
+        ? handleSession(req, env)
+        : ownerRoutes(req, env);
   },
 };

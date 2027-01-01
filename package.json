@@ -17,7 +17,7 @@
   },
   "scripts": {
     "test:owner": "node --test tests/integration/owner-login.test.mjs",
-    "check:owner": "tsc -p workers/owner --noEmit && tsc -p apps/owner --noEmit",
+    "check:owner": "tsc -p workers/owner --noEmit && tsc -p apps/owner --noEmit && tsc -p workers/restricted --noEmit && tsc -p apps/restricted --noEmit",
     "dev:owner-api": "node --env-file=.env scripts/owner-api.mjs",
     "build:owner": "node scripts/build-owner.mjs",
     "dev:owner": "npm run build:owner && npm run dev:owner-api",

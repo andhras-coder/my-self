@@ -1,4 +1,7 @@
-﻿import {
+﻿import { Links } from "../sharing/links";
+import { Settings, Sensitive } from "./security";
+import "./module.css";
+import {
   useEffect,
   useState,
   useRef,
@@ -13,7 +16,8 @@ type Session = {
   absoluteExpiresAt: string;
   csrfToken: string;
 };
-export type Notice = "expired" | "revoked" | "out" | null;
+export type Notice =
+  "expired" | "revoked" | "out" | "updated" | "uncertain" | null;
 type Modal = "logout" | "all" | "warning" | null;
 type Props = {
   Login: ComponentType<{ notice: Notice; onLogin: () => void }>;
@@ -28,6 +32,8 @@ const format = (iso: string) =>
   });
 
 export function SessionApp({ Login, Logo }: Props) {
+  const [page, go] = useState("Workspace");
+  const [expanded, expand] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [status, setStatus] = useState<"checking" | "ready" | "failed">(
@@ -44,6 +50,8 @@ export function SessionApp({ Login, Logo }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const finish = useCallback((reason: Notice) => {
+    go("Workspace");
+    expand(false);
     active.current = false;
     setSession(null);
     setNotice(reason);
@@ -254,7 +262,32 @@ export function SessionApp({ Login, Logo }: Props) {
     <div className="workspace">
       <header>
         <div>
+          <button
+            className="hamburger"
+            aria-label="Open navigation"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            ☰
+          </button>
           <Logo />
+          <nav
+            aria-label="Owner navigation"
+            className={expanded ? "expanded" : ""}
+          >
+            {["Workspace", "Shared Links", "Security Settings"].map((label) => (
+              <button
+                key={label}
+                aria-current={page === label ? "page" : undefined}
+                onClick={() => {
+                  go(label);
+                  expand(false);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
           <details
             ref={menu}
             onBlur={(e) => {
@@ -277,37 +310,53 @@ export function SessionApp({ Login, Logo }: Props) {
           </details>
         </div>
       </header>
-      <main>
-        <div>
-          <span className="active">Active session</span>
-          <h1>Welcome back, Owner</h1>
-          <p>You’re signed in to your private MySelf AI workspace.</p>
-        </div>
-        <article>
-          <div className="cardTitle">
-            <Icon kind="shield" />
-            <div>
-              <h2>Current owner session</h2>
-              <p>Private browser session</p>
-            </div>
+      {page === "Shared Links" ? (
+        <Links csrf={session.csrfToken} refresh={() => void request()} />
+      ) : page === "Security Settings" ? (
+        <Settings
+          csrf={session.csrfToken}
+          refresh={() => void request()}
+          revoke={() => choose("all")}
+          created={format(session.createdAt)}
+          changed={(ok) => {
+            finish(ok ? "updated" : "uncertain");
+            channel.postMessage("changed");
+          }}
+        />
+      ) : (
+        <main>
+          <div>
+            <span className="active">Active session</span>
+            <h1>Welcome back, Owner</h1>
+            <p>You’re signed in to your private MySelf AI workspace.</p>
           </div>
-          <dl>
-            <div>
-              <dt>Signed-in time</dt>
-              <dd>{format(session.createdAt)}</dd>
+          <article>
+            <div className="cardTitle">
+              <Icon kind="shield" />
+              <div>
+                <h2>Current owner session</h2>
+                <p>Private browser session</p>
+              </div>
             </div>
-            <div>
-              <dt>Session expiration</dt>
-              <dd>After 30 minutes of inactivity</dd>
-              <small>
-                Sign in again by {format(session.absoluteExpiresAt)}
-              </small>
-            </div>
-          </dl>
-          <div className="actions">{actions}</div>
-        </article>
-        {error && !open && <div role="alert">{error}</div>}
-      </main>
+            <dl>
+              <div>
+                <dt>Signed-in time</dt>
+                <dd>{format(session.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Session expiration</dt>
+                <dd>After 30 minutes of inactivity</dd>
+                <small>
+                  Sign in again by {format(session.absoluteExpiresAt)}
+                </small>
+              </div>
+            </dl>
+            <div className="actions">{actions}</div>
+          </article>
+          {error && !open && <div role="alert">{error}</div>}
+          <Sensitive refresh={() => void request()} />
+        </main>
+      )}
       <dialog
         ref={dialog}
         aria-labelledby="title"
