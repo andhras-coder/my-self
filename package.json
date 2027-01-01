@@ -16,6 +16,7 @@
     "typescript": "^5.9.3"
   },
   "scripts": {
+    "prepare:model": "node scripts/prepare-model.mjs",
     "test:owner": "node --test tests/integration/owner-login.test.mjs",
     "check:owner": "tsc -p workers/owner --noEmit && tsc -p apps/owner --noEmit && tsc -p workers/restricted --noEmit && tsc -p apps/restricted --noEmit && tsc -p workers/public --noEmit && tsc -p apps/public --noEmit",
     "dev:owner-api": "node --env-file=.env scripts/owner-api.mjs",

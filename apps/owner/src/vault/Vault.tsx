@@ -104,12 +104,14 @@ function Preview({ doc, refresh }: { doc: Doc; refresh: () => void }) {
   );
 }
 export function Vault({
+  openIndex,
   knowledge,
   csrf,
   refresh,
   process,
 }: {
   process: (id: string) => void;
+  openIndex: (id?: string, source?: string) => void;
   knowledge: (entry: import("../knowledge/Knowledge").Entry) => void;
   csrf: string;
   refresh: () => void;
@@ -117,6 +119,9 @@ export function Vault({
   const [jobs, setJobs] = useState<import("../processing/Processing").Job[]>(
     [],
   );
+  const [indexes, setIndexes] = useState<
+    import("../retrieval/ranking").RecordInfo[]
+  >([]);
   const [facts, setFacts] = useState<
     { source: string; classification: string }[] | null
   >(null);
@@ -216,6 +221,7 @@ export function Vault({
     try {
       setDocs(await api("documents"));
       setFacts((await api("knowledge").catch(() => null))?.items ?? null);
+      setIndexes((await api("index").catch(() => null))?.items ?? []);
       setJobs((await api("processing/jobs").catch(() => null))?.items ?? []);
       turn(0);
     } catch (err) {
@@ -554,6 +560,13 @@ export function Vault({
             )}
             <Preview doc={doc} refresh={refresh} />
             <h3>Knowledge</h3>
+            <button onClick={() => openIndex(undefined, doc.id)}>
+              View Index Status ·{" "}
+              {indexes
+                .filter((i) => i.source === doc.id)
+                .reduce((n, i) => n + i.count, 0)}{" "}
+              chunks
+            </button>
             <p>
               {facts
                 ? ["Private", "Restricted", "Public"]

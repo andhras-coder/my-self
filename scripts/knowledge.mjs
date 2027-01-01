@@ -143,10 +143,17 @@ export function knowledgeStore({
         );
     }
   }
-  function mutate(fn) {
+  function mutate(fn, usage) {
     db.exec("BEGIN IMMEDIATE");
     try {
       const result = fn();
+      if (usage) {
+        const { total, limit } = usage();
+        if (total > limit)
+          throw Object.assign(Error("Derived storage full"), {
+            code: "DERIVED_LIMIT",
+          });
+      }
       refresh();
       db.exec("COMMIT");
       return result;
@@ -156,7 +163,7 @@ export function knowledgeStore({
       throw e;
     }
   }
-  async function handle(req, path, live) {
+  async function handle(req, path, live, usage) {
     const { headers, fail } = responseTools(),
       json = (value, status = 200) => Response.json(value, { status, headers });
     const missing = () => fail(404, "NOT_FOUND"),
@@ -233,7 +240,7 @@ export function knowledgeStore({
       if (items.some(blocked)) return unsafe();
       if (!replaceFacts) return fail(503, "PUBLIC_UNAVAILABLE");
       return json(
-        mutate(() => items.map((k) => save(k, "Published", "Public"))),
+        mutate(() => items.map((k) => save(k, "Published", "Public")), usage),
         202,
       );
     }
@@ -359,15 +366,17 @@ export function knowledgeStore({
     if (restricted && blocked(next)) return unsafe();
     if (!k && latest().length >= 500) return fail(409, "ITEM_LIMIT");
     return json(
-      mutate(() =>
-        save(
-          next,
-          k ? "Edited" : "Created",
-          restricted ? "Restricted" : "Private",
-        ),
+      mutate(
+        () =>
+          save(
+            next,
+            k ? "Edited" : "Created",
+            restricted ? "Restricted" : "Private",
+          ),
+        usage,
       ),
       202,
     );
   }
-  return { handle, invalidate, refresh };
+  return { handle, invalidate, refresh, latest, get, valid };
 }

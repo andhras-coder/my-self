@@ -11,6 +11,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { processingJobs } from "./processing-jobs.mjs";
 import { knowledgeStore } from "./knowledge.mjs";
+import { retrievalIndex } from "./retrieval-index.mjs";
 import { valid } from "../workers/owner/src/auth/session.ts";
 import { readJson } from "../workers/shared/access.ts";
 import { responseTools } from "../workers/shared/http.ts";
@@ -211,6 +212,7 @@ export function localVault(db, catalog, replaceFacts) {
     processing,
     replaceFacts,
   });
+  const index = retrievalIndex({ db, knowledge, key, seal, open, docs });
   function commit(d, upload, remove = false) {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -271,7 +273,7 @@ export function localVault(db, catalog, replaceFacts) {
       heldCount += u.old ? 0 : 1;
       staging += u.doc.size;
     }
-    return { held, heldCount, staging, derived: processing.usage() };
+    return { held, heldCount, staging, derived: index.usage().total };
   }
   setInterval(holds, 60000).unref();
   async function handle(req, path, hash) {
@@ -287,8 +289,12 @@ export function localVault(db, catalog, replaceFacts) {
     const missing = () => fail(404, "RESOURCE_UNAVAILABLE"),
       conflict = () => fail(409, "STALE_REVISION");
     if (kind === "processing") return processing.handle(req, path, live);
+    if (kind === "index") return index.handle(req, path, live);
     if (kind === "knowledge" || kind === "approvals")
-      return knowledge.handle(req, path, live);
+      return knowledge.handle(req, path, live, index.usage).catch((e) => {
+        if (e.code === "DERIVED_LIMIT") return fail(413, e.code);
+        throw e;
+      });
     if (extra !== undefined) return missing();
     const body =
       method === "POST" || method === "PATCH" ? await readJson(req) : null;

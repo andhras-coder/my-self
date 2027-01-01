@@ -1,6 +1,7 @@
 ﻿import { Vault } from "../vault/Vault";
 import { Resources } from "../resources/resources";
 import { Knowledge, type Entry } from "../knowledge/Knowledge";
+import { Retrieval } from "../retrieval/Retrieval";
 import { Processing } from "../processing/Processing";
 import { Links } from "../sharing/links";
 import { Settings, Sensitive } from "./security";
@@ -39,6 +40,11 @@ export function SessionApp({ Login, Logo }: Props) {
   const [page, go] = useState("Workspace");
   const [processingId, setProcessingId] = useState<string>();
   const [entry, setEntry] = useState<Entry>();
+  const [target, setTarget] = useState<{ id?: string; source?: string }>({});
+  function openIndex(id?: string, source?: string) {
+    setTarget({ id, source });
+    go("Knowledge Base");
+  }
   function knowledge(entry: Entry) {
     setEntry(entry);
     go("Knowledge");
@@ -292,6 +298,7 @@ export function SessionApp({ Login, Logo }: Props) {
               "Document Vault",
               "Document Processing",
               "Knowledge",
+              "Knowledge Base",
               "Shared Links",
               "Resources",
               "Security Settings",
@@ -302,6 +309,7 @@ export function SessionApp({ Login, Logo }: Props) {
                 onClick={() => {
                   setProcessingId(undefined);
                   setEntry(undefined);
+                  setTarget({});
                   go(label);
                   expand(false);
                 }}
@@ -334,6 +342,7 @@ export function SessionApp({ Login, Logo }: Props) {
       </header>
       {page === "Document Vault" ? (
         <Vault
+          openIndex={openIndex}
           knowledge={knowledge}
           csrf={session.csrfToken}
           refresh={() => void request()}
@@ -342,8 +351,17 @@ export function SessionApp({ Login, Logo }: Props) {
             go("Document Processing");
           }}
         />
+      ) : page === "Knowledge Base" ? (
+        <Retrieval
+          csrf={session.csrfToken}
+          refresh={() => void request()}
+          target={target}
+          navigate={go}
+          knowledge={(id) => knowledge({ id: "", fact: id })}
+        />
       ) : page === "Knowledge" ? (
         <Knowledge
+          openIndex={openIndex}
           entry={entry}
           csrf={session.csrfToken}
           refresh={() => void request()}

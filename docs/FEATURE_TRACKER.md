@@ -1,6 +1,6 @@
 ﻿# MySelf AI feature tracker
 
-**1 January 2027** · **25/66 accepted** · M-07 in local review
+**1 January 2027** · **29/66 accepted** · M-04 in local review
 
 ## Module approval workflow
 
@@ -42,11 +42,15 @@ The 26 exported Stitch designs inform the dashboard, selection drawer, progress,
 
 Local limits are one active attempt, ten minutes per attempt, 80 PDF pages, 40 sheets and 10 MB per extraction within the 40 MB derived budget. OCR confidence below 90% prompts review. No automated test files added. Production parser hardening, device limits, full document coverage and live deployment remain unverified.
 
-## M-07 local review
+## M-07 accepted
 
 The owner can add private facts or select excerpts from completed extractions. OCR review must be completed first. Restricted items require a separate grant. Publication requires confirmation of the exact version and projects only the reviewed title and excerpt into the local public database with an opaque version ID. The preview is illustrative. Public AI and production deployment remain separate.
 
 The 30 exported Stitch screen pairs guided desktop and mobile implementation. Review with synthetic records. Verify protected identity handling, sensitive text detection, stale approvals, restricted grants and withdrawal. Pattern matching cannot identify every sensitive detail. The local adapter rebuilds active projections from encrypted versions on startup. Use up to 500 items and 25 excerpts per approval. No automated test files added.
+
+## M-04 local review
+
+Use npm run prepare:model once before starting the local owner app. In Knowledge Base, select eligible items, index and search. The local multilingual E5 small model uses 384 dimensions. Hybrid retrieval combines BM25 and cosine ranks with reciprocal rank fusion. Verify excerpts against the original source. Similarity thresholds are provisional. FR-022 and FR-023 remain partial until public and restricted chat enforce scope and generate grounded answers. Production storage and deployment remain unverified.
 
 ## Before development
 
@@ -98,11 +102,11 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
 | FR-020 | Manual ingestion | Pending | — | — |
-| FR-021 | Process eligible knowledge | Pending | — | — |
-| FR-022 | Permission-constrained retrieval | Pending | — | — |
-| FR-023 | Grounded response generation | Pending | — | — |
-| FR-024 | Index consistency | Pending | — | — |
-| FR-025 | Safe processing boundaries | Pending | — | — |
+| FR-021 | Process eligible knowledge | In review | 2027-01-01 | — |
+| FR-022 | Permission-constrained retrieval | In review | 2027-01-01 | — |
+| FR-023 | Grounded response generation | In review | 2027-01-01 | — |
+| FR-024 | Index consistency | In review | 2027-01-01 | — |
+| FR-025 | Safe processing boundaries | In review | 2027-01-01 | — |
 
 ### M-05 Secure document vault
 
@@ -131,10 +135,10 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-039 | Private-by-default ingestion | In review | 2027-01-01 | — |
-| FR-040 | Review and publish selected knowledge | In review | 2027-01-01 | — |
-| FR-041 | Withdraw or reclassify | In review | 2027-01-01 | — |
-| FR-042 | Sensitive-publication safeguard | In review | 2027-01-01 | — |
+| FR-039 | Private-by-default ingestion | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-040 | Review and publish selected knowledge | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-041 | Withdraw or reclassify | Accepted | 2027-01-01 | 2027-01-01 |
+| FR-042 | Sensitive-publication safeguard | Accepted | 2027-01-01 | 2027-01-01 |
 
 ### M-08 Document generation
 
@@ -248,7 +252,10 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | M-05 | Accepted after manual review | Local implementation 77e9cd8 |
 | 2027-01-01 | M-06 | Development approved | FR-034 through FR-038, owner acceptance pending |
 | 2027-01-01 | M-06 | Accepted after manual review | Local implementation 08b0347 |
-| 2027-01-01 | M-07 | Development approved | FR-039 through FR-042, owner acceptance pending |
+| 2027-01-01 | M-07 | Development approved | FR-039 through FR-042 |
+| 2027-01-01 | M-07 | Accepted | 71b3b56 |
+| 2027-01-01 | M-04 | Development approved | FR-021 through FR-025 |
+| 2027-01-01 | M-06 | Phase 1 accepted | Document loading, extraction and scanned table review. Known limits include OCR errors, raw PDF safety checks and the 80-page cap. |
 
 ## Environment configuration
 

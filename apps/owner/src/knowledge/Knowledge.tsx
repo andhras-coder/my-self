@@ -6,6 +6,7 @@ import type { Section } from "../processing/extract";
 import "./knowledge.css";
 
 export type Entry = {
+  fact?: string;
   id: string;
   version?: string;
   page?: number;
@@ -85,13 +86,33 @@ const status = (k: Fact) =>
 const options = (list: string[]) =>
   list.map((v) => <option key={v}>{v}</option>);
 type Props = {
+  openIndex: (id: string) => void;
   csrf: string;
   refresh: () => void;
   entry?: Entry;
   go: (name: string) => void;
   process: (id: string) => void;
 };
-export function Knowledge({ csrf, refresh, entry, go, process }: Props) {
+export function Knowledge({
+  csrf,
+  refresh,
+  entry,
+  go,
+  process,
+  openIndex,
+}: Props) {
+  const [indexes, setIndexes] = useState<
+    import("../retrieval/ranking").RecordInfo[]
+  >([]);
+  function indexStatus(k: Fact) {
+    const r = indexes.find((i) => i.id === k.id && i.version === k.version);
+    return (
+      <button onClick={() => openIndex(k.id)}>
+        {r?.state ?? "View index"}
+        {r?.count ? " · " + r.count + " chunks" : ""}
+      </button>
+    );
+  }
   const [items, store] = useState<Fact[]>([]),
     [docs, files] = useState<Doc[]>([]),
     [jobs, runs] = useState<Job[]>([]),
@@ -184,13 +205,15 @@ export function Knowledge({ csrf, refresh, entry, go, process }: Props) {
       throw Error(
         code === "SENSITIVE_CONTENT"
           ? "sensitive"
-          : code === "ITEM_LIMIT"
-            ? "Knowledge capacity reached."
-            : r.status === 409
-              ? "This content changed or the approval expired. Reopen the latest version."
-              : r.status === 400
-                ? "Check the fields and shorten the excerpt."
-                : "Knowledge unavailable. Refresh and try again.",
+          : code === "DERIVED_LIMIT"
+            ? "Derived storage is full. Remove unused indexes."
+            : code === "ITEM_LIMIT"
+              ? "Knowledge capacity reached."
+              : r.status === 409
+                ? "This content changed or the approval expired. Reopen the latest version."
+                : r.status === 400
+                  ? "Check the fields and shorten the excerpt."
+                  : "Knowledge unavailable. Refresh and try again.",
       );
     }
     return r.headers.get("Content-Type")?.startsWith("application/octet-stream")
@@ -220,6 +243,11 @@ export function Knowledge({ csrf, refresh, entry, go, process }: Props) {
       api("processing/jobs"),
     ]);
     store(a.items);
+    setIndexes((await api("index").catch(() => null))?.items ?? []);
+    if (first && entry?.fact) {
+      const k = a.items.find((f: Fact) => f.id === entry.fact);
+      if (k) details(k);
+    }
     files(b);
     runs(c.items);
     if (first && entry?.version) {
@@ -601,7 +629,7 @@ export function Knowledge({ csrf, refresh, entry, go, process }: Props) {
                         <b>Category</b>
                         <b>Classification</b>
                         <b>Approval status</b>
-                        <b>Last updated</b>
+                        <b>Index status</b>
                         <b>Actions</b>
                       </div>
                     )}
@@ -616,9 +644,7 @@ export function Knowledge({ csrf, refresh, entry, go, process }: Props) {
                         <span>{k.category}</span>
                         {badge(k.classification)}
                         <small>{status(k)}</small>
-                        <small>
-                          {new Date(k.updated).toLocaleDateString()}
-                        </small>
+                        <small>{indexStatus(k)}</small>
                         {buttons(k)}
                       </div>
                     ))}
@@ -971,6 +997,8 @@ export function Knowledge({ csrf, refresh, entry, go, process }: Props) {
                 </article>
                 <article>
                   <h2>Access &amp; Visibility</h2>
+                  <h3>Retrieval Information</h3>
+                  {indexStatus(item)}
                   {status(item)}
                   <p>
                     Public assistant ·{" "}

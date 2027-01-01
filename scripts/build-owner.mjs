@@ -1,6 +1,11 @@
 ﻿import { build } from "esbuild";
 import { copyFile } from "node:fs/promises";
 const localAssets = {
+  "transformers.mjs": "@huggingface/transformers/dist/transformers.min.js",
+  "ort-wasm-simd-threaded.jsep.mjs":
+    "@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs",
+  "ort-wasm-simd-threaded.jsep.wasm":
+    "@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm",
   "pdf.mjs": "pdfjs-dist/build/pdf.mjs",
   "pdf-worker.mjs": "pdfjs-dist/build/pdf.worker.mjs",
   "ocr.js": "tesseract.js/dist/worker.min.js",
@@ -10,6 +15,13 @@ const localAssets = {
   "tel.traineddata.gz":
     "@tesseract.js-data/tel/4.0.0_best_int/tel.traineddata.gz",
 };
+await build({
+  entryPoints: ["apps/owner/src/retrieval/rag-worker.js"],
+  format: "esm",
+  bundle: true,
+  external: ["/transformers.mjs"],
+  outfile: "apps/owner/dist/rag-worker.js",
+});
 for (const app of ["owner", "restricted", "public"]) {
   const entry =
     app === "owner"

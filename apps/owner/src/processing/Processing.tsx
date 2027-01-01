@@ -23,6 +23,11 @@ export type Job = {
   ocr?: boolean;
 };
 const ready = (j: Job) => ["Completed", "Review required"].includes(j.state);
+const flagged = (s: Section) =>
+  !s.text.trim() ||
+  !!s.warnings?.length ||
+  (s.ocr &&
+    ((s.confidence ?? 0) < 90 || s.regions?.some((r) => r.confidence < 90)));
 const active = (j: Job) => ["Pending", "Processing"].includes(j.state);
 const method = (d: Doc, j?: Job) =>
   j?.ocr || j?.mode === "OCR" || ["jpg", "png", "jpeg"].includes(d.type)
@@ -40,10 +45,47 @@ const action = (j?: Job) =>
         : j.state === "Blocked"
           ? "View Reason"
           : j.state === "Review required"
-            ? "Review OCR"
+            ? "Review Extraction"
             : ready(j)
               ? "View Extract"
               : "History";
+function ExtractedContent({ text, search }: { text: string; search: string }) {
+  const match = (value: string) =>
+    value.toLowerCase().includes(search.toLowerCase());
+  const lines = text.split("\n");
+  const output = [];
+  for (let i = 0; i < lines.length;) {
+    const start = i;
+    const columns = lines[i].split("\t").length;
+    if (columns > 1) {
+      while (i < lines.length && lines[i].split("\t").length === columns) i++;
+      const rows = lines.slice(start, i);
+      if (!rows.some(match)) continue;
+      if (rows.length > 1) {
+        output.push(
+          <div key={start} style={{ overflowX: "auto" }}>
+            <table aria-label="Extracted table">
+              <tbody>
+                {rows.map((row, r) => (
+                  <tr key={r}>
+                    {row.split("\t").map((cell, c) => (
+                      <td key={c}>{cell || "—"}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>,
+        );
+      } else output.push(<pre key={start}>{rows[0]}</pre>);
+    } else {
+      while (i < lines.length && !lines[i].includes("\t")) i++;
+      const value = lines.slice(start, i).join("\n").trim();
+      if (value && match(value)) output.push(<pre key={start}>{value}</pre>);
+    }
+  }
+  return output.length ? <>{output}</> : <pre>No readable matching text</pre>;
+}
 function badge(state: string) {
   return (
     <span className="jobBadge" data-state={state}>
@@ -842,7 +884,7 @@ export function Processing({
                     )}
                   <small>
                     {job.state === "Review required"
-                      ? "OCR review required"
+                      ? "Extraction review required"
                       : job.knowledgeReviewed
                         ? "Knowledge reviewed"
                         : "Knowledge pending review"}
@@ -880,27 +922,17 @@ export function Processing({
                   <article>Loading verified content…</article>
                 ) : (
                   <>
-                    {job.ocr &&
-                      stats([
-                        [
-                          "Page confidence",
-                          section.confidence == null
-                            ? "—"
-                            : section.confidence + "%",
-                        ],
-                        ["Total pages", result.length],
-                        [
-                          "Needs review",
-                          result.filter(
-                            (s) =>
-                              !s.text.trim() ||
-                              (s.ocr &&
-                                ((s.confidence ?? 0) < 90 ||
-                                  s.regions?.some((r) => r.confidence < 90))),
-                          ).length,
-                        ],
-                        ["Current page", index + 1],
-                      ])}
+                    {stats([
+                      [
+                        "OCR confidence",
+                        section.confidence == null
+                          ? "—"
+                          : section.confidence + "%",
+                      ],
+                      ["Total pages", result.length],
+                      ["Flagged pages", result.filter(flagged).length],
+                      ["Current page", index + 1],
+                    ])}
                     <div className="pline">
                       <select
                         aria-label="Source"
@@ -910,6 +942,7 @@ export function Processing({
                         {result.map((s, i) => (
                           <option value={i} key={i}>
                             {s.source}
+                            {flagged(s) ? " · Check" : ""}
                           </option>
                         ))}
                       </select>
@@ -919,7 +952,7 @@ export function Processing({
                         value={search}
                         onChange={(e) => find(e.target.value)}
                       />
-                      {job.ocr && (
+                      {(job.ocr || doc.type === "pdf") && (
                         <button onClick={() => void run(false, "OCR")}>
                           Retry OCR
                         </button>
@@ -936,10 +969,19 @@ export function Processing({
                             }
                           }}
                         >
-                          Mark as Reviewed
+                          Mark all pages as reviewed
                         </button>
                       )}
                     </div>
+                    <small>
+                      {section.source} · {section.method || method(doc, job)} ·{" "}
+                      {section.text.length} characters
+                    </small>
+                    {section.warnings?.map((w) => (
+                      <p key={w} className="info">
+                        {w}
+                      </p>
+                    ))}
                     {section.rows ? (
                       <article className="sheet">
                         <div className="pline">
@@ -1009,49 +1051,59 @@ export function Processing({
                             }
                           >
                             <h3>Extracted Text · {section.source}</h3>
-                            {section.ocr && (section.confidence ?? 0) < 90 && (
-                              <p className="info">
-                                Low confidence. Compare this page with the
-                                original.
-                              </p>
+                            {!section.warnings &&
+                              section.ocr &&
+                              (section.confidence ?? 0) < 90 && (
+                                <p className="info">
+                                  Low confidence. Compare this page with the
+                                  original.
+                                </p>
+                              )}
+                            <ExtractedContent
+                              text={section.text}
+                              search={search}
+                            />
+                            {section.nativeText && (
+                              <details>
+                                <summary>Native PDF text</summary>
+                                <pre>{section.nativeText}</pre>
+                              </details>
                             )}
-                            {section.regions?.length ? (
-                              <div className="regions">
-                                {section.regions
-                                  .filter((r) =>
-                                    r.text
-                                      .toLowerCase()
-                                      .includes(search.toLowerCase()),
-                                  )
-                                  .map((r, i) => (
-                                    <p
-                                      key={i}
-                                      className={
-                                        r.confidence < 70
-                                          ? "uncertain"
-                                          : r.confidence < 90
-                                            ? "review"
-                                            : "high"
-                                      }
-                                    >
-                                      <small>
-                                        Region {i + 1} · {r.confidence}%
-                                      </small>
-                                      {r.text}
-                                    </p>
-                                  ))}
-                              </div>
-                            ) : (
-                              <pre>
-                                {section.text
-                                  .split("\n")
-                                  .filter((t) =>
-                                    t
-                                      .toLowerCase()
-                                      .includes(search.toLowerCase()),
-                                  )
-                                  .join("\n") || "No readable matching text"}
-                              </pre>
+                            {!!section.regions?.length && (
+                              <details>
+                                <summary>OCR confidence details</summary>
+                                <div className="regions">
+                                  {section.regions
+                                    .filter((r) =>
+                                      r.text
+                                        .toLowerCase()
+                                        .includes(search.toLowerCase()),
+                                    )
+                                    .map((r, i) => (
+                                      <p
+                                        key={i}
+                                        className={
+                                          r.confidence < 70
+                                            ? "uncertain"
+                                            : r.confidence < 90
+                                              ? "review"
+                                              : "high"
+                                        }
+                                      >
+                                        <small>
+                                          {r.text.includes("\t")
+                                            ? "Table · verify cells"
+                                            : "Text block " +
+                                              (i + 1) +
+                                              " · lowest line confidence " +
+                                              r.confidence +
+                                              "%"}
+                                        </small>
+                                        {r.text}
+                                      </p>
+                                    ))}
+                                </div>
+                              </details>
                             )}
                           </article>
                           {tab === "Details" && (

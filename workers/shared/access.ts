@@ -52,7 +52,7 @@ export function match(
   );
 }
 
-export async function readJson(req: Request) {
+export async function readJson(req: Request, maxBytes = 16384) {
   if (
     req.headers.get("content-type")?.split(";")[0].trim() !==
       "application/json" ||
@@ -60,7 +60,7 @@ export async function readJson(req: Request) {
   )
     return null;
   const reader = req.body.getReader(),
-    buffer = new Uint8Array(16384);
+    buffer = new Uint8Array(maxBytes);
   let size = 0;
   try {
     while (true) {

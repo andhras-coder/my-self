@@ -276,7 +276,15 @@ export function processingJobs({ db, docs, key, seal, open, binary, digest }) {
         !Number.isSafeInteger(body.bytes) ||
         body.bytes < 1 ||
         body.bytes > 10000000 ||
-        body.bytes + usage() > limits.derived
+        body.bytes +
+          usage() +
+          sql(
+            "SELECT coalesce(sum(length(payload)),0) n FROM vault.knowledge",
+          ).get().n +
+          sql(
+            "SELECT coalesce(sum(length(payload)),0) n FROM vault.retrieval",
+          ).get().n >
+          limits.derived
       )
         return fail(413, "DERIVED_LIMIT");
       j.bytes = body.bytes;
@@ -310,6 +318,22 @@ export function processingJobs({ db, docs, key, seal, open, binary, digest }) {
             p &&
             typeof p.source === "string" &&
             typeof p.text === "string" &&
+            (p.method == null ||
+              [
+                "Native",
+                "OCR",
+                "Mixed",
+                "Text",
+                "Word",
+                "Spreadsheet",
+              ].includes(p.method)) &&
+            (p.nativeText == null || typeof p.nativeText === "string") &&
+            (p.warnings == null ||
+              (Array.isArray(p.warnings) &&
+                p.warnings.length <= 12 &&
+                p.warnings.every(
+                  (w) => typeof w === "string" && w.length <= 250,
+                ))) &&
             (!p.regions ||
               (Array.isArray(p.regions) &&
                 p.regions.every(
@@ -339,6 +363,7 @@ export function processingJobs({ db, docs, key, seal, open, binary, digest }) {
       const review = sections.some(
         (p) =>
           !p.text.trim() ||
+          p.warnings?.length ||
           (p.ocr &&
             (p.confidence == null ||
               p.confidence < 90 ||

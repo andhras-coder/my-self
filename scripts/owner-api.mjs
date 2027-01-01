@@ -1,5 +1,6 @@
 ﻿import { localVault } from "./local-vault.mjs";
 import publicWorker from "../workers/public/src/index.ts";
+import { assets } from "./model-spec.mjs";
 import restricted from "../workers/restricted/src/index.ts";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -80,6 +81,9 @@ function start(origin, app, worker, env) {
           html: "text/html; charset=utf-8",
           js: "text/javascript",
           mjs: "text/javascript",
+          wasm: "application/wasm",
+          json: "application/json",
+          onnx: "application/octet-stream",
           gz: "application/octet-stream",
           css: "text/css",
           png: "image/png",
@@ -87,7 +91,15 @@ function start(origin, app, worker, env) {
         };
         if (
           !/^[a-z0-9_-]+\.(html|js|mjs|css|png|woff2)$/i.test(file) &&
-          !["eng.traineddata.gz", "tel.traineddata.gz"].includes(file)
+          !["eng.traineddata.gz", "tel.traineddata.gz"].includes(file) &&
+          !(
+            app === "owner" &&
+            ([
+              "ort-wasm-simd-threaded.jsep.mjs",
+              "ort-wasm-simd-threaded.jsep.wasm",
+            ].includes(file) ||
+              (file.startsWith("e5/") && Object.hasOwn(assets, file.slice(3))))
+          )
         )
           return res.writeHead(404).end();
         const bytes = await readFile(
