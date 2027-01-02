@@ -81,14 +81,16 @@ Grouped by PRD section 7 for lookup. Row order does not imply approval or depend
 
 ### M-02 Public AI chat
 
+Local review uses the 31 exported Stitch screens and the isolated public projection. Profile matching runs in the browser. The owner enabled general chat on 2027-01-02. General and unmatched questions send the current message and language to OpenRouter without conversation history. With PUBLIC_FREE_MODEL=openrouter/free the server can select sentences from approved public excerpts via OpenRouter. Paid models stay disabled. Source text stays in its published language. Manual checks used synthetic public facts. Live provider selection, owner acceptance and production publication sync remain pending.
+
 | ID | Feature | Status | Start approval | Owner acceptance |
 |---|---|---|---|---|
-| FR-008 | Anonymous question access | Pending | — | — |
-| FR-009 | Public-only grounding | Pending | — | — |
-| FR-010 | Evidence and uncertainty | Pending | — | — |
-| FR-011 | Public access limits | Pending | — | — |
-| FR-012 | Ephemeral public conversations | Pending | — | — |
-| FR-013 | Quota-aware interaction | Pending | — | — |
+| FR-008 | Anonymous question access | In review | 2027-01-02 | — |
+| FR-009 | Public-only grounding | In review | 2027-01-02 | — |
+| FR-010 | Evidence and uncertainty | In review | 2027-01-02 | — |
+| FR-011 | Public access limits | In review | 2027-01-02 | — |
+| FR-012 | Ephemeral public conversations | In review | 2027-01-02 | — |
+| FR-013 | Quota-aware interaction | In review | 2027-01-02 | — |
 
 ### M-03 Private and restricted chat
 

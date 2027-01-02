@@ -1,10 +1,13 @@
 ﻿import { readiness } from "../../shared/budgets.ts";
 import { responseTools, digest } from "../../shared/http.ts";
-import { available } from "../../../packages/contracts/src/resources/index.ts";
+
 // Short-lived, best-effort backoff avoids repeated database work in a hot isolate.
 // The database remains authoritative across isolates.
 const backoff = new Map<string, number>();
-type Env = {
+import { chat } from "./chat.ts";
+export type Env = {
+  OPENROUTER_API_KEY?: string;
+  PUBLIC_FREE_MODEL?: string;
   PUBLIC_DB: D1Database;
   PUBLIC_ORIGIN: string;
   PUBLIC_RATE_LIMIT_HMAC_SECRET: string;
@@ -15,11 +18,20 @@ export default {
     const url = new URL(req.url);
     if (
       url.origin !== env.PUBLIC_ORIGIN ||
-      url.pathname !== "/api/v1/public/status" ||
+      !["status", "topics", "answers"].some(
+        (name) => url.pathname === "/api/v1/public/" + name,
+      ) ||
       url.search
     )
       return fail(404, "NOT_FOUND");
-    if (req.method !== "GET") return fail(405, "METHOD_NOT_ALLOWED");
+    if (req.method !== (url.pathname.endsWith("/answers") ? "POST" : "GET"))
+      return fail(405, "METHOD_NOT_ALLOWED");
+    if (
+      (req.headers.has("origin") &&
+        req.headers.get("origin") !== env.PUBLIC_ORIGIN) ||
+      req.headers.get("sec-fetch-site") === "cross-site"
+    )
+      return fail(403, "FORBIDDEN");
     const db = env.PUBLIC_DB;
     try {
       if (
@@ -67,7 +79,7 @@ export default {
  AND EXISTS(SELECT 1 FROM daily_budgets WHERE utc_day=date('now') AND budget_scope='PUBLIC' AND admitted_dynamic_requests<max_dynamic_requests)
  RETURNING id`,
         )
-        .bind(id, key, now, now + 10000, key, now - 60000, now)
+        .bind(id, key, now, now + 35000, key, now - 60000, now)
         .first();
       if (!lease) {
         await db
@@ -95,7 +107,16 @@ export default {
       }
       try {
         const current = await readiness(db);
-        return Response.json({ available: available(current) }, { headers });
+        // Local public excerpts consume dynamic requests, never Workers AI neurons.
+        const available =
+          !!current &&
+          !current.manual_pause &&
+          current.reason !== "BUDGET" &&
+          current.reason !== "NO_LEDGER";
+        if (url.pathname.endsWith("/status"))
+          return Response.json({ available }, { headers });
+        if (!available) return fail(503, "FEATURE_BLOCKED");
+        return await chat(req, env, current.gate_revision);
       } finally {
         await db
           .prepare("UPDATE public_leases SET finished=? WHERE id=?")

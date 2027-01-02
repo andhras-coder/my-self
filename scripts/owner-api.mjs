@@ -183,6 +183,8 @@ if (
   throw Error("Use an isolated local public origin on 127.0.0.2");
 start(publicOrigin, "public", publicWorker, {
   PUBLIC_DB: { ...publicDB },
+ OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+ PUBLIC_FREE_MODEL: process.env.PUBLIC_FREE_MODEL,
   PUBLIC_ORIGIN: publicOrigin.origin,
   PUBLIC_RATE_LIMIT_HMAC_SECRET: process.env.PUBLIC_RATE_LIMIT_HMAC_SECRET,
 });

@@ -53,7 +53,13 @@ export function localPublic() {
   );
   // Only the owner adapter gets the projection writer. No source metadata crosses over.
   db.exec(
-    "CREATE TABLE approved_facts (id TEXT PRIMARY KEY,title TEXT NOT NULL,excerpt TEXT NOT NULL)",
+    readFileSync(
+      new URL(
+        "../database/migrations/public/0002_approved_facts.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   );
   const binding = adapter(db);
   Object.defineProperty(binding, "replaceFacts", {
