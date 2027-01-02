@@ -4,6 +4,7 @@ import type { Doc } from "../vault/Vault";
 import type { Job } from "../processing/Processing";
 import type { Section } from "../processing/extract";
 import "./knowledge.css";
+import { excerptsFor, documentPlan } from "./preprocess";
 
 export type Entry = {
   fact?: string;
@@ -374,14 +375,7 @@ export function Knowledge({
     else say("Selected excerpts saved privately.");
   }
   const candidates = Array.from(
-    new Set([
-      ...excerpts,
-      ...sourceText
-        .split(/\n+/)
-        .map((s) => s.trim())
-        .filter((s) => s && s.length <= 3000)
-        .slice(0, 50),
-    ]),
+    new Set([...excerpts, ...excerptsFor(sourceText)]),
   );
   const rows = items
     .filter(
@@ -731,6 +725,45 @@ export function Knowledge({
               <div className="kline">
                 <h1>{sourceDoc.title}</h1>
                 {badge("Private")}
+                {(!sourceDoc.locked || revealed) && (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      run(async () => {
+                        const plan = documentPlan(sections);
+                        if (
+                          !confirm(
+                            "Save all " +
+                              sections.length +
+                              " source sections as up to " +
+                              plan.length +
+                              " private knowledge entries? This includes unselected text. Existing entries stay unchanged.",
+                          )
+                        )
+                          return;
+                        const result = await api(
+                          "knowledge/consolidate",
+                          "POST",
+                          {
+                            source: sourceDoc.id,
+                            job: job?.id,
+                            sourceVersion: sourceDoc.version,
+                            sourceRevision: sourceDoc.revision,
+                          },
+                        );
+                        await saved(
+                          result.created
+                            ? "Saved " +
+                                result.created +
+                                " private entries. Open Knowledge Base to preview and index them."
+                            : "This document has already been saved.",
+                        );
+                      })
+                    }
+                  >
+                    Save document privately
+                  </button>
+                )}
                 <button onClick={() => process(sourceDoc.id)}>
                   Original Document
                 </button>
@@ -810,7 +843,7 @@ export function Knowledge({
                                 )
                               }
                             />
-                            {s}
+                            <span style={{ whiteSpace: "pre-wrap" }}>{s}</span>
                           </label>
                           <div className="kline">
                             {badge("Private")}

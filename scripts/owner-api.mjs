@@ -1,6 +1,6 @@
 ﻿import { localVault } from "./local-vault.mjs";
 import publicWorker from "../workers/public/src/index.ts";
-import { assets } from "./model-spec.mjs";
+import { assets, assetRoot } from "./model-spec.mjs";
 import restricted from "../workers/restricted/src/index.ts";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -98,7 +98,8 @@ function start(origin, app, worker, env) {
               "ort-wasm-simd-threaded.jsep.mjs",
               "ort-wasm-simd-threaded.jsep.wasm",
             ].includes(file) ||
-              (file.startsWith("e5/") && Object.hasOwn(assets, file.slice(3))))
+              (file.startsWith(assetRoot) &&
+                Object.hasOwn(assets, file.slice(assetRoot.length))))
           )
         )
           return res.writeHead(404).end();

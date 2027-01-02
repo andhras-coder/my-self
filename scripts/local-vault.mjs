@@ -203,6 +203,7 @@ export function localVault(db, catalog, replaceFacts) {
     register(d);
   }
   const knowledge = knowledgeStore({
+    beforeEdit: (previous) => index.beforeEdit(previous),
     db,
     docs,
     catalog,

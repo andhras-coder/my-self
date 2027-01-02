@@ -1,9 +1,12 @@
+import { normalize } from "../apps/owner/src/knowledge/preprocess.ts";
 import { hkdfSync, randomUUID } from "node:crypto";
 import { readJson } from "../workers/shared/access.ts";
 import { responseTools } from "../workers/shared/http.ts";
 import { limits } from "../packages/contracts/src/resources/index.ts";
-import { spec } from "./model-spec.mjs";
+import { spec, dimensions } from "./model-spec.mjs";
 
+const vectorBytes = dimensions * Float32Array.BYTES_PER_ELEMENT,
+  encodedLength = 4 * Math.ceil(vectorBytes / 3);
 export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
   const secret = hkdfSync("sha256", key, "", "owner/retrieval/v1", 32);
   const sql = (q) => db.prepare(q);
@@ -65,9 +68,16 @@ export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
             ? "Reindex required"
             : "Not indexed",
       stamp: current(k, r) ? r.stamp : null,
-      count: r?.count || 0,
+      count: current(k, r) ? r.count : 0,
       bytes: r?.bytes || 0,
-      indexed: r?.updated,
+      indexed: current(k, r) ? r.updated : undefined,
+      sourceRevision: k.sourceRevision,
+      reusable:
+        valid &&
+        !r?.stamp &&
+        r?.version === k.version &&
+        r.spec === spec &&
+        !!r.bytes,
     };
   }
   function pack(parts, k) {
@@ -79,6 +89,17 @@ export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
       if (
         !p ||
         ![p.start, p.end, p.tokens].every(Number.isInteger) ||
+        !["Section", "Paragraph", "Table"].includes(p.kind) ||
+        !Number.isInteger(p.overlap) ||
+        p.overlap < 0 ||
+        p.overlap > 50 ||
+        (p.start === end && p.overlap !== 0) ||
+        (p.kind === "Table" && p.start !== end) ||
+        typeof p.prefix !== "string" ||
+        p.prefix.length > 3001 ||
+        (p.prefix && !k.text.slice(0, p.start).includes(p.prefix)) ||
+        !k.text.slice(end, p.end).trim() ||
+        !k.text.slice(p.start, p.end).isWellFormed() ||
         p.tokens < 1 ||
         p.tokens > 450 ||
         p.start <= last ||
@@ -86,11 +107,11 @@ export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
         p.end <= end ||
         p.end > k.text.length ||
         typeof p.vector !== "string" ||
-        p.vector.length !== 2048
+        p.vector.length !== encodedLength
       )
         return;
       const v = Buffer.from(p.vector, "base64");
-      if (v.length !== 1536) return;
+      if (v.length !== vectorBytes || v.toString("base64") !== p.vector) return;
       let norm = 0;
       for (let i = 0; i < v.length; i += 4) norm += v.readFloatLE(i) ** 2;
       if (!Number.isFinite(norm) || Math.abs(norm - 1) > 0.002) return;
@@ -98,6 +119,9 @@ export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
         start: p.start,
         end: p.end,
         tokens: p.tokens,
+        kind: p.kind,
+        prefix: p.prefix,
+        overlap: p.overlap,
         vector: p.vector,
       });
       end = p.end;
@@ -107,11 +131,83 @@ export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
   }
   const aad = (k, stamp) =>
     [spec, k.id, k.version, k.classification, stamp].join("/");
+  function decrypt(k, stamp) {
+    const blob = sql("SELECT payload FROM vault.retrieval WHERE id=?").get(
+      k.id,
+    );
+    return JSON.parse(open(secret, aad(k, stamp), blob.payload).toString());
+  }
+  function replace(k, stamp, data, count, available = Infinity) {
+    const payload = seal(secret, aad(k, stamp || "pending"), data);
+    if (payload.length > available) return false;
+    sql("INSERT OR REPLACE INTO vault.retrieval VALUES(?,?,?,?,?,?,?)").run(
+      k.id,
+      k.version,
+      stamp,
+      spec,
+      Date.now(),
+      count,
+      payload,
+    );
+    return true;
+  }
+  // Called inside the knowledge edit transaction, before its invalidation trigger.
+  // Pending passages cannot be retrieved as evidence. Only the same entry can reuse them.
+  function beforeEdit(previous) {
+    const r = row(previous.id);
+    if (
+      !r?.bytes ||
+      r.version !== previous.version ||
+      r.spec !== spec ||
+      !knowledge.valid(previous)
+    )
+      return;
+    const text = normalize(previous.text);
+    let parts;
+    try {
+      parts = decrypt(previous, r.stamp || "pending");
+      if (r.stamp && !pack(parts, { text })) return;
+    } catch {
+      return;
+    }
+    return (next) => {
+      if (
+        next.classification !== previous.classification ||
+        !knowledge.valid(next) ||
+        next.locked !== previous.locked
+      )
+        return;
+      const updated = normalize(next.text);
+      if (text === updated && r.stamp) {
+        replace(next, randomUUID(), JSON.stringify(parts), parts.length);
+        return;
+      }
+      const retained = [];
+      for (const p of parts) {
+        const passage = text.slice(p.start, p.end);
+        const start = updated.indexOf(passage);
+        if (start < 0 || !updated.slice(0, start).includes(p.prefix)) continue;
+        retained.push({
+          start,
+          end: start + passage.length,
+          prefix: p.prefix,
+          vector: p.vector,
+        });
+      }
+      if (retained.length) replace(next, null, JSON.stringify(retained), 0);
+    };
+  }
   async function handle(req, path, live) {
     const { headers, fail } = responseTools(),
       json = (x) => Response.json(x, { headers });
     const conflict = () => fail(409, "INDEX_CHANGED");
-    const body = req.method === "POST" ? await readJson(req, 131072) : null;
+    const body =
+      req.method === "POST"
+        ? await readJson(
+            req,
+            Math.max(131072, 48 * (encodedLength + 10000) + 1024),
+          )
+        : null;
     if (!live()) return fail(401, "AUTH_REQUIRED");
     if (path === "index" && req.method === "GET")
       return json({
@@ -139,50 +235,64 @@ export function retrievalIndex({ db, knowledge, key, seal, open, docs }) {
     const id = (sourceOnly ? path.slice(0, -7) : path).match(
       /^index\/([a-f0-9-]{36})$/,
     )?.[1];
-    const k = id && knowledge.get(id);
+    const source = id && knowledge.get(id);
+    const k = source && { ...source, text: normalize(source.text) };
     if (!k || !knowledge.valid(k)) return conflict();
     const r = row(id);
     if (req.headers.get("if-match") !== '"' + k.version + '"')
       return conflict();
     if (req.method === "GET") {
-      let parts = [];
-      if (!sourceOnly && current(k, r)) {
-        const blob = sql("SELECT payload FROM vault.retrieval WHERE id=?").get(
-          id,
-        );
+      let parts = [],
+        reuse = [];
+      if (
+        !sourceOnly &&
+        !r?.stamp &&
+        r?.bytes &&
+        r.version === k.version &&
+        r.spec === spec
+      ) {
         try {
-          parts = JSON.parse(
-            open(secret, aad(k, r.stamp), blob.payload).toString(),
-          );
-          if (!pack(parts, k)) throw Error();
+          reuse = decrypt(k, "pending");
+        } catch {
+          reuse = [];
+        }
+      }
+      if (!sourceOnly && current(k, r)) {
+        try {
+          parts = decrypt(k, r.stamp);
+          if (parts.length !== r.count || !pack(parts, k)) throw Error();
         } catch {
           return fail(409, "CORRUPT_INDEX");
         }
       }
-      return json({ text: k.text, parts, stamp: r?.stamp });
+      return json({
+        text: k.text,
+        parts,
+        reuse,
+        stamp: current(k, r) ? r.stamp : null,
+      });
     }
     if (req.method === "DELETE") {
+      if (
+        req.headers.get("x-index-stamp") !==
+        (current(k, r) ? r.stamp : "pending")
+      )
+        return conflict();
       sql("DELETE FROM vault.retrieval WHERE id=?").run(id);
       return json({ removed: true });
     }
-    if (!body || body.spec !== spec || body.stamp !== (r?.stamp ?? null))
+    if (
+      !body ||
+      body.spec !== spec ||
+      body.stamp !== (current(k, r) ? r.stamp : null)
+    )
       return conflict();
     const data = pack(body.parts, k);
     if (!data) return fail(400, "INVALID_EMBEDDINGS");
-    const stamp = randomUUID(),
-      payload = seal(secret, aad(k, stamp), data);
-    if (usage().total - (r?.bytes || 0) + payload.length > limits.derived)
+    const available = limits.derived - usage().total + (r?.bytes || 0);
+    if (!replace(k, randomUUID(), data, body.parts.length, available))
       return fail(413, "DERIVED_LIMIT");
-    sql("INSERT OR REPLACE INTO vault.retrieval VALUES(?,?,?,?,?,?,?)").run(
-      id,
-      k.version,
-      stamp,
-      spec,
-      Date.now(),
-      body.parts.length,
-      payload,
-    );
     return json(describe(k));
   }
-  return { usage, handle };
+  return { usage, handle, beforeEdit };
 }

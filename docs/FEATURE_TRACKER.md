@@ -50,6 +50,10 @@ The 30 exported Stitch screen pairs guided desktop and mobile implementation. Re
 
 ## M-04 local review
 
+Phase 3 owner indexing and retrieval are in local review. Bulk indexing skips verified current records. Reindex forces a rebuild. Edits reuse unchanged passages within the same entry and classification. Replacements and permission changes invalidate affected indexes. Verify Index Consistency checks encrypted vectors and current references. Public and restricted chat remain separate work.
+
+Use Save document privately on a completed extraction to consolidate text by page and preserve table rows. Knowledge Base → Manage Index → View Details → View Chunks shows coverage, repeated headings and overlap. Reindex older entries to use the updated chunking strategy. The owner build and local server use EMBEDDING_MODEL and EMBEDDING_DIMENSIONS from the ignored .env file.
+
 Use npm run prepare:model once before starting the local owner app. In Knowledge Base, select eligible items, index and search. The local multilingual E5 small model uses 384 dimensions. Hybrid retrieval combines BM25 and cosine ranks with reciprocal rank fusion. Verify excerpts against the original source. Similarity thresholds are provisional. FR-022 and FR-023 remain partial until public and restricted chat enforce scope and generate grounded answers. Production storage and deployment remain unverified.
 
 ## Before development
@@ -255,7 +259,9 @@ Copy this block for each proposed feature and retain previous records.
 | 2027-01-01 | M-07 | Development approved | FR-039 through FR-042 |
 | 2027-01-01 | M-07 | Accepted | 71b3b56 |
 | 2027-01-01 | M-04 | Development approved | FR-021 through FR-025 |
-| 2027-01-01 | M-06 | Phase 1 accepted | Document loading, extraction and scanned table review. Known limits include OCR errors, raw PDF safety checks and the 80-page cap. |
+| 2027-01-01 | M-06 | Phase 1 accepted |
+| 2027-01-02 | M-04 | Phase 2 accepted | Text preprocessing and chunking |
+| 2027-01-02 | M-04 | Phase 3 in local review | Incremental indexing, retrieval and consistency checks | Document loading, extraction and scanned table review. Known limits include OCR errors, raw PDF safety checks and the 80-page cap. |
 
 ## Environment configuration
 

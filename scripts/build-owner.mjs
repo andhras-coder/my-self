@@ -1,5 +1,23 @@
 ﻿import { build } from "esbuild";
 import { copyFile } from "node:fs/promises";
+import {
+  assets,
+  revision,
+  spec,
+  model,
+  dimensions,
+  assetRoot,
+} from "./model-spec.mjs";
+import { readFile } from "node:fs/promises";
+const local = new URL(
+  "../apps/owner/dist/" + assetRoot + "config.json",
+  import.meta.url,
+);
+const installed = await readFile(local, "utf8").catch((e) => {
+  if (e.code !== "ENOENT") throw e;
+});
+if (installed && JSON.parse(installed).hidden_size !== dimensions)
+  throw Error("EMBEDDING_DIMENSIONS conflicts with the installed model");
 const localAssets = {
   "transformers.mjs": "@huggingface/transformers/dist/transformers.min.js",
   "ort-wasm-simd-threaded.jsep.mjs":
@@ -17,6 +35,15 @@ const localAssets = {
 };
 await build({
   entryPoints: ["apps/owner/src/retrieval/rag-worker.js"],
+  define: {
+    __MODEL_SPEC__: JSON.stringify({
+      assets,
+      revision,
+      spec,
+      dimensions,
+      model,
+    }),
+  },
   format: "esm",
   bundle: true,
   external: ["/transformers.mjs"],
@@ -33,6 +60,10 @@ for (const app of ["owner", "restricted", "public"]) {
     entryPoints: ["apps/" + app + "/src/" + entry + ".tsx"],
     bundle: true,
     // Shared components live outside the individual app tsconfigs.
+    define:
+      app === "owner"
+        ? { __EMBEDDING__: JSON.stringify({ model, dimensions }) }
+        : {},
     jsx: "automatic",
     minify: true,
     outdir: "apps/" + app + "/dist",

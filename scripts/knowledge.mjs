@@ -1,5 +1,6 @@
 import { randomUUID, hkdfSync } from "node:crypto";
 import { readJson } from "../workers/shared/access.ts";
+import { documentPlan } from "../apps/owner/src/knowledge/preprocess.ts";
 import { responseTools } from "../workers/shared/http.ts";
 
 // The classifier is a conservative backstop. Exact owner review is still required.
@@ -18,6 +19,7 @@ const clean = (v, n) =>
   v.length <= n &&
   !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v);
 export function knowledgeStore({
+  beforeEdit,
   db,
   docs,
   catalog,
@@ -246,6 +248,63 @@ export function knowledgeStore({
     }
     if (!id && method === "GET")
       return json({ items: latest().sort((a, b) => b.updated - a.updated) });
+    if (id === "consolidate" && !action && method === "POST") {
+      const doc = typeof body?.source === "string" && docs.get(body.source);
+      const output =
+        typeof body?.job === "string" && processing.sections(body.job);
+      if (
+        !doc ||
+        !output ||
+        output.job.document !== doc.id ||
+        doc.version !== body.sourceVersion ||
+        doc.revision !== body.sourceRevision
+      )
+        return conflict();
+      const current = latest();
+      const previous = current.filter(
+        (k) => k.job === body.job && k.consolidated,
+      );
+      let plan;
+      try {
+        plan = documentPlan(output.sections);
+      } catch {
+        return fail(400, "INVALID_INPUT");
+      }
+      const pendingParts = plan.filter(
+        (p) =>
+          !previous.some(
+            (k) => k.reference === p.reference && k.page === p.page,
+          ),
+      );
+      if (!plan.length || plan.some((p) => !clean(p.text, 3000)))
+        return fail(400, "INVALID_INPUT");
+      if (current.length + pendingParts.length > 500)
+        return fail(409, "ITEM_LIMIT");
+      mutate(() => {
+        for (const p of pendingParts) {
+          save(
+            {
+              ...p,
+              id: randomUUID(),
+              revision: 0,
+              created: Date.now(),
+              title: p.reference.slice(0, 100),
+              category: doc.category?.slice(0, 60) || "Document",
+              tags: "",
+              consolidated: true,
+              source: doc.id,
+              sourceVersion: doc.version,
+              sourceRevision: doc.revision,
+              job: body.job,
+              locked: doc.locked,
+            },
+            "Created",
+          );
+        }
+        processing.finishReview(body.job);
+      }, usage);
+      return json({ created: pendingParts.length }, 202);
+    }
     if (id === "finish-review" && !action && method === "POST")
       return typeof body?.job === "string" && processing.finishReview(body.job)
         ? json({ finished: true })
@@ -366,15 +425,16 @@ export function knowledgeStore({
     if (restricted && blocked(next)) return unsafe();
     if (!k && latest().length >= 500) return fail(409, "ITEM_LIMIT");
     return json(
-      mutate(
-        () =>
-          save(
-            next,
-            k ? "Edited" : "Created",
-            restricted ? "Restricted" : "Private",
-          ),
-        usage,
-      ),
+      mutate(() => {
+        const restore = k && beforeEdit?.(k);
+        const updated = save(
+          next,
+          k ? "Edited" : "Created",
+          restricted ? "Restricted" : "Private",
+        );
+        restore?.(updated);
+        return updated;
+      }, usage),
       202,
     );
   }

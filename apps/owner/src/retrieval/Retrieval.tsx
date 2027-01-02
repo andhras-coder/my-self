@@ -49,7 +49,8 @@ const suggestions = [
   "నా విద్యార్హతలు ఏమిటి?",
   "Naa technical skills enti?",
 ];
-const model = "Multilingual E5 Small";
+declare const __EMBEDDING__: { model: string; dimensions: number };
+const { model, dimensions } = __EMBEDDING__;
 const config = (
   <details>
     <summary>Advanced settings</summary>
@@ -58,7 +59,7 @@ const config = (
       overlap
     </p>
     <p>
-      Multilingual E5 Small · 384 dimensions · 8-bit model · normalized float32
+      {model} · {dimensions} dimensions · 8-bit model · normalized float32
       vectors
     </p>
     <p>
@@ -188,6 +189,8 @@ export function Retrieval({
   async function api(path = "", method = "GET", data?: unknown, item?: Item) {
     const headers = new Headers({ "X-CSRF-Token": csrf });
     if (item) headers.set("If-Match", '"' + item.version + '"');
+    if (method === "DELETE")
+      headers.set("X-Index-Stamp", item?.stamp || "pending");
     if (data) headers.set("Content-Type", "application/json");
     const response = await fetch("/api/v1/owner/index" + path, {
       method,
@@ -199,7 +202,9 @@ export function Retrieval({
     });
     if (response.status === 401) refresh();
     const value = await response.json();
-    if (!response.ok)
+    if (!response.ok) {
+      if (item && value.code === "CORRUPT_INDEX")
+        flag((old) => [...new Set([...old, item.id])]);
       throw Error(
         value.code === "DERIVED_LIMIT"
           ? "Insufficient derived storage. Remove unused indexes."
@@ -209,6 +214,7 @@ export function Retrieval({
               ? "Knowledge or access changed. Refresh before continuing."
               : "Index unavailable. Check the local server and sign in again.",
       );
+    }
     return value;
   }
   async function reload() {
@@ -245,7 +251,12 @@ export function Retrieval({
       work(false);
     }
   }
-  function call<T>(action: string, text = ""): Promise<T> {
+  function call<T>(
+    action: string,
+    text = "",
+    reuse?: Content["reuse"],
+    label = "",
+  ): Promise<T> {
     const signal = abort.current!.signal;
     signal.throwIfAborted();
     if (!worker.current)
@@ -264,7 +275,7 @@ export function Retrieval({
       };
       w.onmessage = ({ data }) => {
         if (data.progress) {
-          report(data.progress);
+          report(label + data.progress);
           return;
         }
         finish();
@@ -273,7 +284,7 @@ export function Retrieval({
           reject(Error(data.error));
         } else resolve(data.result);
       };
-      w.postMessage({ action, text });
+      w.postMessage({ action, text, reuse });
     });
   }
   async function prepare() {
@@ -350,11 +361,15 @@ export function Retrieval({
       return;
     }
     go("Preparing Knowledge");
-    await prepare();
-    let done = 0;
+    let done = 0,
+      skipped = 0,
+      reused = 0,
+      generated = 0;
+    const failures: string[] = [];
     for (const item of chosen) {
       try {
-        report("Chunking " + item.title);
+        const label = "Item " + (done + 1) + " of " + chosen.length + " · ";
+        report(label + "Verifying index");
         const data: Content = await api(
           "/" + item.id,
           "GET",
@@ -367,7 +382,16 @@ export function Retrieval({
         });
         if ((data.stamp ?? null) !== item.stamp)
           throw Error("Index changed. Refresh before reindexing.");
-        const parts = await call<Part[]>("index", data.text);
+        if (action !== "Reindex" && data.parts.length) {
+          skipped++;
+          flag((old) => old.filter((x) => x !== item.id));
+          continue;
+        }
+        await prepare();
+        const { parts, reused: used } = await call<{
+          parts: Part[];
+          reused: number;
+        }>("index", data.text, data.reuse, label);
         report("Verifying and saving encrypted vectors…");
         await api(
           "/" + item.id,
@@ -376,18 +400,49 @@ export function Retrieval({
           item,
         );
         flag((old) => old.filter((x) => x !== item.id));
+        generated += parts.length - used;
+        reused += used;
+      } catch (e) {
+        if (abort.current?.signal.aborted) throw e;
+        flag((old) => [...new Set([...old, item.id])]);
+        const reason = e instanceof Error ? e.message : "Indexing failed.";
+        if (!reason.startsWith("Chunk quality:")) throw e;
+        failures.push("Item " + (done + 1) + ": " + reason);
+      } finally {
         done++;
         setPercent(Math.round((100 * done) / chosen.length));
-      } catch (e) {
-        if (!abort.current?.signal.aborted) flag((old) => [...old, item.id]);
-        throw e;
       }
     }
     await reload();
     pick([]);
     go("Manage Index");
     reset();
-    say("Indexed " + done + " knowledge items.");
+    say(
+      "Indexed " +
+        (done - skipped - failures.length) +
+        " · Already current " +
+        skipped +
+        " · Generated " +
+        generated +
+        " vectors · Reused " +
+        reused +
+        " · Failed " +
+        failures.length,
+    );
+    if (failures.length) fail(failures[0]);
+  }
+  async function verified(list: Item[], purpose: string) {
+    const rows: { item: Item; content: Content }[] = [];
+    for (let offset = 0; offset < list.length; offset += 4) {
+      const batch = list.slice(offset, offset + 4);
+      report(purpose + " · " + (offset + batch.length) + " of " + list.length);
+      const loaded = await Promise.all(
+        batch.map(async (item) => ({ item, content: await get(item) })),
+      );
+      rows.push(...loaded);
+      setPercent(Math.round((100 * rows.length) / list.length));
+    }
+    return rows;
   }
   async function search() {
     if (!query.trim()) throw Error("Enter a question.");
@@ -404,11 +459,7 @@ export function Retrieval({
       await prepare();
       vector = await call("query", query.trim());
     }
-    const data = [];
-    for (const item of list) {
-      report("Checking authorized evidence…");
-      data.push({ item, content: await get(item) });
-    }
+    const data = await verified(list, "Checking authorized evidence");
     const ranked = rank(data, query, vector);
     await refs(list);
     show(ranked);
@@ -595,7 +646,7 @@ export function Retrieval({
                   </h3>
                   {badge(h.item.classification)}
                 </div>
-                <p>
+                <p style={{ whiteSpace: "pre-wrap" }}>
                   <Highlight text={h.text} query={query} />
                 </p>
                 <small>
@@ -703,7 +754,8 @@ export function Retrieval({
                   <h2>Embedding Model</h2>
                   <b>{model}</b>
                   <small>
-                    {ready ? "Ready" : "Not loaded"} · Local device · 384
+                    {ready ? "Ready" : "Not loaded"} · Local device ·{" "}
+                    {dimensions}
                     dimensions
                   </small>
                   {link("Embedding Model")}
@@ -769,12 +821,15 @@ export function Retrieval({
                   onClick={() =>
                     pick(
                       visible
-                        .filter((i) => i.state === "Not indexed")
+                        .filter(
+                          (i) =>
+                            i.state !== "Blocked" && state(i) !== "Indexed",
+                        )
                         .map((i) => i.id),
                     )
                   }
                 >
-                  Select unindexed
+                  Select pending updates
                 </button>
                 <button onClick={() => pick([])}>Clear selection</button>
               </div>
@@ -858,11 +913,11 @@ export function Retrieval({
                   Start Indexing
                 </button>
                 <button
-                  disabled={!chosen.some((i) => i.stamp)}
+                  disabled={!chosen.some((i) => i.bytes)}
                   onClick={() =>
                     request(
                       "Remove index",
-                      chosen.filter((i) => i.stamp),
+                      chosen.filter((i) => i.bytes),
                     )
                   }
                 >
@@ -879,7 +934,9 @@ export function Retrieval({
               <div className="rcols">
                 <article>
                   <h2>{model}</h2>
-                  <p>ONNX · 8-bit · 384 dimensions · English and Telugu</p>
+                  <p>
+                    ONNX · 8-bit · {dimensions} dimensions · English and Telugu
+                  </p>
                   <p>118 MB model + 17 MB tokenizer</p>
                   <p>{ready ? "Ready" : "Not loaded"}</p>
                   <button className="primary" onClick={() => task(prepare)}>
@@ -1040,7 +1097,7 @@ export function Retrieval({
                 <article>
                   <h2>{hit.item.title}</h2>
                   {badge(hit.item.classification)}
-                  <p>{hit.text}</p>
+                  <pre>{hit.text}</pre>
                   <small>
                     {hit.item.origin || "Manual"}
                     {hit.item.reference && " \u00b7 " + hit.item.reference}
@@ -1049,6 +1106,11 @@ export function Retrieval({
                 <article>
                   <h2>Retrieval details</h2>Chunk {hit.index + 1} · {hit.tokens}{" "}
                   tokens · Version {hit.item.revision}
+                  <p>
+                    {hit.kind} · Characters {hit.start + 1}–{hit.end}
+                    {hit.item.sourceRevision &&
+                      " · Document revision " + hit.item.sourceRevision}
+                  </p>
                   <p>
                     Keyword rank {hit.bmRank || "—"} · Semantic rank{" "}
                     {hit.vectorRank || "—"}
@@ -1093,9 +1155,24 @@ export function Retrieval({
                 <button
                   onClick={() =>
                     task(async () => {
-                      for (const i of indexed) await get(i);
-                      await refs(indexed);
-                      say("Verified " + indexed.length + " active indexes.");
+                      const active = (await reload()).items.filter(
+                        (i) => i.state === "Indexed",
+                      );
+                      const rows = await verified(
+                        active,
+                        "Verifying encrypted indexes",
+                      );
+                      await refs(active);
+                      flag((old) =>
+                        old.filter((id) => !active.some((i) => i.id === id)),
+                      );
+                      say(
+                        "Verified " +
+                          active.length +
+                          " active indexes and " +
+                          rows.reduce((n, r) => n + r.content.parts.length, 0) +
+                          " vectors.",
+                      );
                     })
                   }
                 >
@@ -1138,6 +1215,12 @@ export function Retrieval({
                   {current.origin || "Manual knowledge"}
                   {current.reference && " \u00b7 " + current.reference}
                 </p>
+                {current.reusable && (
+                  <p>
+                    Unchanged passages can reuse saved embeddings. Search
+                    resumes after indexing.
+                  </p>
+                )}
                 {config}
                 <details>
                   <summary>Model information</summary>
@@ -1163,18 +1246,20 @@ export function Retrieval({
                     >
                       {current.stamp ? "Reindex" : "Index Knowledge"}
                     </button>
-                    {current.stamp && (
+                    {!!current.bytes && (
                       <>
-                        <button
-                          onClick={() =>
-                            task(async () => {
-                              await get(current);
-                              say("Verified current index.");
-                            })
-                          }
-                        >
-                          Verify Index
-                        </button>
+                        {current.stamp && (
+                          <button
+                            onClick={() =>
+                              task(async () => {
+                                await get(current);
+                                say("Verified current index.");
+                              })
+                            }
+                          >
+                            Verify Index
+                          </button>
+                        )}
                         <button
                           onClick={() => request("Remove index", [current])}
                         >
@@ -1198,16 +1283,21 @@ export function Retrieval({
                   ? "Saved index"
                   : "Preview only, no vectors saved"}{" "}
                 · Chunk {part + 1} of {content.parts.length} · {piece.tokens}{" "}
-                tokens
+                tokens · {piece.kind} · {piece.overlap} overlap tokens
               </p>
               <small>
                 {content.parts.length === 1
-                  ? "This entry fits in one chunk (450 tokens maximum)."
-                  : "Yellow marks the selected chunk. Blue marks text shared with the previous chunk. Overlap preserves context within this entry."}
+                  ? "Source coverage checked. This entry fits in one chunk."
+                  : "Yellow marks new text. Blue marks shared context. Tables and new sections start without overlap."}
               </small>
               <div className="rsplit">
                 <article>
-                  <h2>Source text</h2>
+                  <h2>Normalized source text</h2>
+                  <small>
+                    Full coverage verified · Characters {piece.start + 1}–
+                    {piece.end} of {content.text.length}
+                  </small>
+                  {piece.prefix && <pre>Repeated context · {piece.prefix}</pre>}
                   <p style={{ whiteSpace: "pre-wrap" }}>
                     {content.text.slice(0, piece.start)}
                     {part > 0 && (
@@ -1235,7 +1325,7 @@ export function Retrieval({
                       aria-pressed={part === i}
                       onClick={() => position(i)}
                     >
-                      Chunk {i + 1} · {p.tokens} tokens ·{" "}
+                      {p.kind} · Chunk {i + 1} · {p.tokens} tokens ·{" "}
                       {content.text.slice(
                         p.start,
                         Math.min(p.end, p.start + 70),
@@ -1269,9 +1359,11 @@ export function Retrieval({
               ? "Remove " +
                 chosen.length +
                 " indexes from search? Your originals and knowledge remain unchanged."
-              : "Prepare " +
-                chosen.length +
-                " items locally? Each index activates only after all its chunks pass verification."}
+              : modal === "Reindex"
+                ? "Rebuild this entry with fresh embeddings? The existing index stays active until verification succeeds."
+                : "Prepare " +
+                  chosen.length +
+                  " items locally? Verified current entries are skipped. Changed entries reuse matching passages."}
         </p>
         <div className="rline">
           <button onClick={() => confirm("")}>Cancel</button>
